@@ -1,0 +1,32 @@
+{
+  "enabled": true,
+  "professionId": "blacksmith",
+  "allowedStations": [
+    "CraftingSmithingForge",
+    "CraftingSmithingSkyforge",
+    "DLC1CraftingDawnguard",
+    "DLC1LD_CraftingForgeAetherium"
+  ],
+  "rankOrder": [
+    "novice",
+    "apprentice",
+    "adept",
+    "expert",
+    "master"
+  ],
+  "minigame": {
+    "sessionTtlMs": 600000,
+    "minElapsedColdMs": 6000,
+    "minElapsedHeatedMs": 4000,
+    "consumeMaterialsOnFail": false,
+    "allowMasterBonus": false
+  },
+  "vigorCostPerCraft": 1,
+  "xpByRank": {
+    "novice": 15,
+    "apprentice": 25,
+    "adept": 40,
+    "expert": 60,
+    "master": 85
+  }
+}

@@ -1,0 +1,14 @@
+forge-src/build/
+forge-src/build_tests/*.obj
+forge-src/build_tests/*.exe
+forge-src/tools/__pycache__/
+forge-src/tools/sounds_raw_backup/
+forge-src/tools/extract_kcd2_sounds.cpp
+forge-src/build_tests/run_extract_sounds.bat
+local-backups/
+/SKSE/
+INICIAR-SERVIDOR-LOCAL-FORJA.bat
+RESTAURAR-ORIGINAL-LOCAL.ps1
+*.pdb
+*.log
+.vs/

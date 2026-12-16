@@ -1,0 +1,21 @@
+; AETHERIUS - FORJA (PT-BR)
+Forja concluída com sucesso!	Forja concluída com sucesso!
+A forja falhou!	A forja falhou!
+Fornalha já aquecida! Coloque o metal nas brasas [E].	Fornalha já aquecida! Coloque o metal nas brasas [E].
+Bombeie o fole [ESPAÇO ou clique] para aquecer a fornalha.	Bombeie o fole [ESPAÇO ou clique] para aquecer a fornalha.
+Fornalha aquecida! Coloque o metal nas brasas [E].	Fornalha aquecida! Coloque o metal nas brasas [E].
+Metal incandescente! Leve à bigorna [E].	Metal incandescente! Leve à bigorna [E].
+Metal nas brasas! Aqueça até a zona ideal.	Metal nas brasas! Aqueça até a zona ideal.
+Metal pronto! Martele os alvos na bigorna.	Metal pronto! Martele os alvos na bigorna.
+Aqueça o metal mais um pouco antes de levar à bigorna.	Aqueça o metal mais um pouco antes de levar à bigorna.
+De volta à bigorna!	De volta à bigorna!
+Espere o metal aquecer nas brasas.	Espere o metal aquecer nas brasas.
+Segure para mergulhar na tina e solte na faixa verde!	Segure para mergulhar na tina e solte na faixa verde!
+Reaquecendo nas brasas...	Reaquecendo nas brasas...
+Peça moldada! Leve para a tina de têmpera [E].	Peça moldada! Leve para a tina de têmpera [E].
+Golpe certeiro!	Golpe certeiro!
+Golpe fraco — segure um pouco mais!	Golpe fraco — segure um pouco mais!
+Força excessiva! Integridade reduzida.	Força excessiva! Integridade reduzida.
+Fora do alvo brilhante!	Fora do alvo brilhante!
+Metal frio! Reaqueça nas brasas [R].	Metal frio! Reaqueça nas brasas [R].
+Ainda quente — mergulhe mais um pouco!	Ainda quente — mergulhe mais um pouco!
