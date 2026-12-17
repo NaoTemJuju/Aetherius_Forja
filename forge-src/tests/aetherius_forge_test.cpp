@@ -981,6 +981,83 @@ static void TestAllRanksBladeHandleAssembly()
 	std::printf("[OK] TestAllRanksBladeHandleAssembly\n");
 }
 
+static void TestAllFourArmorPiecesAndFreeHearthHeat()
+{
+	const WeaponShape pieces[4] = {
+		WeaponShape::ArmorPlate,
+		WeaponShape::ArmorHelmet,
+		WeaponShape::ArmorBoots,
+		WeaponShape::ArmorGauntlets
+	};
+	for (int pi = 0; pi < 4; ++pi) {
+		ForgeSim ar;
+		Spec     sp{};
+		sp.rankTier = 2 + (pi % 4);
+		sp.materialTier = 1 + pi;
+		sp.craftMode = CraftMode::SmeltArmor;
+		sp.weaponShape = pieces[pi];
+		sp.requireCoal = true;
+		sp.requireViseFinish = true;
+		sp.seed = 8100u + static_cast<unsigned>(pi);
+		ar.Start(sp);
+
+		assert(ar.LoadIngotToSmelter());
+		// Permite aquecer a fornalha esquerda ja durante HeatMetal (antes mesmo do molde!)
+		assert(ar.AddCoal());
+		assert(ar.AddCoal());
+		assert(ar.PumpBellows(0.8));
+		for (int i = 0; i < 600 && ar.CurrentStage() == Stage::HeatMetal; ++i) {
+			if (i % 27 == 0 && ar.SmelterTemp() < (ar.MetalWorkLo() + ar.MetalWorkHi()) * 0.48) ar.StokeSmelter(0.8);
+			ar.Step(0.05);
+		}
+		assert(ar.CurrentStage() == Stage::CastMold);
+		// Permite aquecer a fornalha esquerda e a fundicao tambem durante CastMold!
+		assert(ar.AddCoal());
+		ar.Step(1.2);
+		assert(ar.PumpBellows(0.8));
+		assert(ar.PourIntoMold());
+		while (!ar.MoldReadyToUnmold()) ar.Step(0.05);
+
+		// Desenforma na fornalha esquerda (ou fundicao) e conclui 12 golpes + tempera + 5 etapas na bancada
+		assert(ar.LoadIngotToSmelter());
+		const double workMid = (ar.MetalWorkLo() + ar.MetalWorkHi()) * 0.55;
+		while (ar.MetalTemp() < workMid) {
+			if (ar.SmelterTemp() < workMid + 0.06) ar.StokeSmelter(0.75);
+			ar.Step(0.05);
+		}
+		assert(ar.MoveToAnvil());
+		assert(ar.TargetCount() == 12);
+		for (int idx = 0; idx < ar.TargetCount(); ++idx) {
+			if (ar.MetalTemp() < ar.MetalColdMin() + 0.05) {
+				assert(ar.LoadIngotToSmelter());
+				while (ar.MetalTemp() < workMid) {
+					if (ar.SmelterTemp() < workMid + 0.06) ar.StokeSmelter(0.75);
+					ar.Step(0.05);
+				}
+				assert(ar.MoveToAnvil());
+			}
+			const StrikeTarget& tg = ar.Target(ar.ActiveTargetIndex());
+			const double        mid = (tg.forceLo + tg.forceHi) * 0.5;
+			ar.BeginHammerCharge();
+			while (ar.HammerCharge() < mid) ar.Step(0.02);
+			assert(ar.ReleaseHammerStrike(tg.offsetX, tg.offsetY) == StrikeFeedback::Good);
+		}
+		assert(ar.MoveToQuench());
+		ar.SetQuenching(true);
+		const double qMid = (ar.QuenchLo() + ar.QuenchHi()) * 0.5;
+		while (ar.QuenchProgress() < qMid) ar.Step(0.02);
+		assert(ar.ReleaseQuench() == QuenchFeedback::Success);
+		assert(ar.MoveToVise());
+
+		assert(ar.ViseStepsRequired() == 5);
+		for (int step = 0; step < 5; ++step) {
+			RunCurrentViseStepGesture(ar);
+		}
+		assert(ar.IsFinished() && ar.CurrentOutcome() == Outcome::Success);
+	}
+	std::printf("[OK] TestAllFourArmorPiecesAndFreeHearthHeat\n");
+}
+
 int main()
 {
 	TestFullSuccessCycle();
@@ -994,6 +1071,7 @@ int main()
 	TestOverheatPenaltyInForgeAndSmelter();
 	TestTactileViseGesturesAllEquipment();
 	TestAllRanksBladeHandleAssembly();
-	std::printf("Todos os 11 testes de ForgeSim passaram com sucesso!\n");
+	TestAllFourArmorPiecesAndFreeHearthHeat();
+	std::printf("Todos os 12 testes de ForgeSim passaram com sucesso!\n");
 	return 0;
 }

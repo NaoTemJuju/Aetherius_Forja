@@ -70,7 +70,13 @@ namespace af
 		case WeaponShape::Crossbow:
 			return "Besta";
 		case WeaponShape::ArmorPlate:
-			return "Placa de Armadura";
+			return "Peitoral";
+		case WeaponShape::ArmorHelmet:
+			return "Capacete";
+		case WeaponShape::ArmorBoots:
+			return "Botas";
+		case WeaponShape::ArmorGauntlets:
+			return "Manoplas";
 		case WeaponShape::Shield:
 			return "Escudo";
 		case WeaponShape::ToolKit:
@@ -262,7 +268,10 @@ namespace af
 			m_targetCount = 10; // Fundido no molde -> 10 golpes de reforco/borda/umbo (~2-3 ciclos de calor)
 			break;
 		case WeaponShape::ArmorPlate:
-			m_targetCount = 12; // Fundido no molde -> 12 golpes de curvatura/peitoral (~3 ciclos de calor)
+		case WeaponShape::ArmorHelmet:
+		case WeaponShape::ArmorBoots:
+		case WeaponShape::ArmorGauntlets:
+			m_targetCount = 12; // Fundido no molde -> 12 golpes de curvatura/ajuste (~3 ciclos de calor)
 			break;
 		default:
 			m_targetCount = 4 + (m / 2) + (m_spec.largeProfile ? 1 : 0);
@@ -379,6 +388,23 @@ namespace af
 				oy = (row == 0) ? 0.34 : ((row == 1) ? 0.02 : -0.32);
 				break;
 			}
+			case WeaponShape::ArmorHelmet: {
+				// Contorno da cupula, testeira e protetores de bochecha (+Y = coroa, -Y = bochechas)
+				const int    row = i % 3;
+				const double rx = -0.42 + frac * 0.84;
+				ox = (row == 0) ? (rx * 0.72) : ((row == 2) ? ((i % 2 == 0) ? -0.42 : 0.42) : rx * 0.86);
+				oy = (row == 0) ? 0.44 : ((row == 1) ? 0.12 : -0.28);
+				break;
+			}
+			case WeaponShape::ArmorBoots:
+			case WeaponShape::ArmorGauntlets: {
+				// Par espelhado lado a lado (-X esquerda, +X direita) ao longo do comprimento Y
+				const bool   leftSide = (i % 2 == 0);
+				const int    band = (i / 2) % 3;
+				ox = leftSide ? (-0.48 + (frac - 0.5) * 0.16) : (0.48 + (frac - 0.5) * 0.16);
+				oy = (band == 0) ? 0.42 : ((band == 1) ? 0.02 : -0.38);
+				break;
+			}
 			case WeaponShape::Shield: {
 				// Anel em torno do escudo + umbo central
 				if (i == m_targetCount - 1 || i == 0) {
@@ -479,18 +505,53 @@ namespace af
 		switch (m_spec.craftMode) {
 		case CraftMode::SmeltArmor:
 			m_viseStepsRequired = 5;
-			// Peitoral em pe na bancada (+Y = gola/ombros, -Y = cintura, -X = esquerda, +X = direita)
-			// Ordem: Polir chapa -> Rebitar ombros -> Prender fivelas laterais
-			m_viseSteps[0] = makeStep("Polir a chapa", "Segure e passe o polidor suavemente pela armadura",
-				ViseGesture::Polish, ViseActionKind::Polish, 0.0, 0.0, 0.68, 0.72, 6, 1.00);
-			m_viseSteps[1] = makeStep("Rebitar ombro esquerdo", "Clique nos rebites do ombro no ritmo",
-				ViseGesture::Rivet, ViseActionKind::Rivet, -0.46, 0.76, 0.12, 0.03, 3, 0.95);
-			m_viseSteps[2] = makeStep("Rebitar ombro direito", "Clique nos rebites do ombro no ritmo",
-				ViseGesture::Rivet, ViseActionKind::Rivet, 0.46, 0.76, 0.12, 0.03, 3, 1.00);
-			m_viseSteps[3] = makeStep("Prender fivela esquerda", "Segure a tira na borda e puxe até a fivela",
-				ViseGesture::Tension, ViseActionKind::Leather, -0.74, -0.18, -0.36, -0.18, 1, 0.90);
-			m_viseSteps[4] = makeStep("Prender fivela direita", "Segure a tira na borda e puxe até a fivela",
-				ViseGesture::Tension, ViseActionKind::Leather, 0.74, -0.18, 0.36, -0.18, 1, 0.90);
+			// Ordem universal nas 4 pecas de armadura: Polir chapa -> Rebitar esq -> Rebitar dir -> Fivela esq -> Fivela dir
+			if (m_spec.weaponShape == WeaponShape::ArmorHelmet) {
+				m_viseSteps[0] = makeStep("Polir o elmo", "Segure e passe o polidor suavemente pela cúpula",
+					ViseGesture::Polish, ViseActionKind::Polish, 0.0, 0.10, 0.62, 0.68, 6, 1.00);
+				m_viseSteps[1] = makeStep("Rebitar lateral esquerda", "Clique nos rebites da testeira no ritmo",
+					ViseGesture::Rivet, ViseActionKind::Rivet, -0.42, 0.28, 0.11, 0.04, 3, 0.95);
+				m_viseSteps[2] = makeStep("Rebitar lateral direita", "Clique nos rebites da testeira no ritmo",
+					ViseGesture::Rivet, ViseActionKind::Rivet, 0.42, 0.28, 0.11, 0.04, 3, 1.00);
+				m_viseSteps[3] = makeStep("Prender jugular esquerda", "Segure a tira na borda e puxe até a fivela",
+					ViseGesture::Tension, ViseActionKind::Leather, -0.62, -0.42, -0.26, -0.42, 1, 0.90);
+				m_viseSteps[4] = makeStep("Prender jugular direita", "Segure a tira na borda e puxe até a fivela",
+					ViseGesture::Tension, ViseActionKind::Leather, 0.62, -0.42, 0.26, -0.42, 1, 0.90);
+			} else if (m_spec.weaponShape == WeaponShape::ArmorBoots) {
+				m_viseSteps[0] = makeStep("Polir as botas", "Segure e passe o polidor suavemente pelas grevas",
+					ViseGesture::Polish, ViseActionKind::Polish, 0.0, 0.0, 0.72, 0.70, 6, 1.00);
+				m_viseSteps[1] = makeStep("Rebitar bota esquerda", "Clique nos rebites da joelheira no ritmo",
+					ViseGesture::Rivet, ViseActionKind::Rivet, -0.48, 0.52, 0.10, 0.03, 3, 0.95);
+				m_viseSteps[2] = makeStep("Rebitar bota direita", "Clique nos rebites da joelheira no ritmo",
+					ViseGesture::Rivet, ViseActionKind::Rivet, 0.48, 0.52, 0.10, 0.03, 3, 1.00);
+				m_viseSteps[3] = makeStep("Prender fivela esquerda", "Segure a tira na borda e puxe até a fivela",
+					ViseGesture::Tension, ViseActionKind::Leather, -0.76, -0.24, -0.38, -0.24, 1, 0.90);
+				m_viseSteps[4] = makeStep("Prender fivela direita", "Segure a tira na borda e puxe até a fivela",
+					ViseGesture::Tension, ViseActionKind::Leather, 0.76, -0.24, 0.38, -0.24, 1, 0.90);
+			} else if (m_spec.weaponShape == WeaponShape::ArmorGauntlets) {
+				m_viseSteps[0] = makeStep("Polir as manoplas", "Segure e passe o polidor suavemente pelas placas",
+					ViseGesture::Polish, ViseActionKind::Polish, 0.0, 0.0, 0.72, 0.70, 6, 1.00);
+				m_viseSteps[1] = makeStep("Rebitar manopla esquerda", "Clique nos rebites do dorso no ritmo",
+					ViseGesture::Rivet, ViseActionKind::Rivet, -0.48, 0.34, 0.10, 0.03, 3, 0.95);
+				m_viseSteps[2] = makeStep("Rebitar manopla direita", "Clique nos rebites do dorso no ritmo",
+					ViseGesture::Rivet, ViseActionKind::Rivet, 0.48, 0.34, 0.10, 0.03, 3, 1.00);
+				m_viseSteps[3] = makeStep("Prender correia esquerda", "Segure a tira na borda e puxe até a fivela",
+					ViseGesture::Tension, ViseActionKind::Leather, -0.76, -0.36, -0.38, -0.36, 1, 0.90);
+				m_viseSteps[4] = makeStep("Prender correia direita", "Segure a tira na borda e puxe até a fivela",
+					ViseGesture::Tension, ViseActionKind::Leather, 0.76, -0.36, 0.38, -0.36, 1, 0.90);
+			} else {
+				// Peitoral em pe na bancada (+Y = gola/ombros, -Y = cintura, -X = esquerda, +X = direita)
+				m_viseSteps[0] = makeStep("Polir a chapa", "Segure e passe o polidor suavemente pela armadura",
+					ViseGesture::Polish, ViseActionKind::Polish, 0.0, 0.0, 0.68, 0.72, 6, 1.00);
+				m_viseSteps[1] = makeStep("Rebitar ombro esquerdo", "Clique nos rebites do ombro no ritmo",
+					ViseGesture::Rivet, ViseActionKind::Rivet, -0.46, 0.76, 0.12, 0.03, 3, 0.95);
+				m_viseSteps[2] = makeStep("Rebitar ombro direito", "Clique nos rebites do ombro no ritmo",
+					ViseGesture::Rivet, ViseActionKind::Rivet, 0.46, 0.76, 0.12, 0.03, 3, 1.00);
+				m_viseSteps[3] = makeStep("Prender fivela esquerda", "Segure a tira na borda e puxe até a fivela",
+					ViseGesture::Tension, ViseActionKind::Leather, -0.74, -0.18, -0.36, -0.18, 1, 0.90);
+				m_viseSteps[4] = makeStep("Prender fivela direita", "Segure a tira na borda e puxe até a fivela",
+					ViseGesture::Tension, ViseActionKind::Leather, 0.74, -0.18, 0.36, -0.18, 1, 0.90);
+			}
 			break;
 		case CraftMode::SmeltShield:
 			m_viseStepsRequired = 3;
@@ -668,6 +729,13 @@ namespace af
 	const ViseStepSpec& ForgeSim::CurrentViseStep() const
 	{
 		const int idx = (m_viseStepsDone >= 0 && m_viseStepsDone < m_viseStepsRequired) ? m_viseStepsDone : (m_viseStepsRequired > 0 ? m_viseStepsRequired - 1 : 0);
+		return m_viseSteps[idx];
+	}
+
+	const ViseStepSpec& ForgeSim::ViseStep(int a_index) const
+	{
+		const int maxIdx = (m_viseStepsRequired > 0) ? (m_viseStepsRequired - 1) : 0;
+		const int idx = (a_index < 0) ? 0 : ((a_index > maxIdx) ? maxIdx : a_index);
 		return m_viseSteps[idx];
 	}
 

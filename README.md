@@ -16,12 +16,12 @@ Minigame 3D interativo de ferraria **100% mouse-first** para o servidor de RP **
   4. **Têmpera (`Quench`):** mergulhar na tina de água na janela ideal (soltar na zona verde).
   5. **Acabamento na Morsa / Rebolo (`FinishVise`):** etapas táteis adaptadas ao tipo de arma.
 - **Fundição (`SmeltArmor`, `SmeltShield`, `SmeltKit`):**
-  1. **Fundir Lingotes (`Smelter`):** fundição inicia em `0%` (silenciosa até ser ativada/alimentada).
-  2. **Pegar Molde na Estante (`MoldShelf`):** estante traseira rústica com 3 moldes esculpidos (Armadura em argila refratária, Escudo e Kit em pedra) — clique para trazer/devolver à base de fundição na bancada.
-  3. **Despejar e Solidificar (`CastMold`):** cadinho com despejo animado e devolução por clique esquerdo ou direito.
-  4. **Reaquecer e Moldar na Bigorna (`ShapeMetal`):** 6 estágios progressivos limpos para Armadura (casca metálica fina e anatômica, sem ângulos de 90°) e Escudo.
-  5. **Têmpera (`Quench`)** e **Acabamento na Bancada (`FinishVise`):** Armadura e Escudo saem da morsa e são trabalhados no centro da bancada sobre uma manta de couro (`ForgeWorkMat.nif`):
-     - **Armadura:** *Polir chapa (shader progressivo) → Rebitar ombro esquerdo → Rebitar ombro direito → Prender fivela esquerda → Prender fivela direita* (com presilha de ancoragem na borda e passador de saída na fivela).
+  1. **Fundir Lingotes (`Smelter`):** fundição inicia em `0%` (silenciosa até ser ativada/alimentada); tanto a fornalha esquerda (carvão + fole) quanto a fundição podem ser aquecidas em qualquer etapa.
+  2. **Pegar Molde na Estante (`MoldShelf`):** estante traseira rústica com moldes esculpidos (Armadura em argila refratária adaptada automaticamente para **Peitoral, Capacete, Botas ou Manoplas**, além de Escudo e Kit em pedra) — clique para trazer/devolver à base de fundição na bancada.
+  3. **Despejar e Solidificar (`CastMold`):** cadinho com despejo animado no contorno real da peça e devolução por clique esquerdo ou direito.
+  4. **Reaquecer e Moldar na Bigorna (`ShapeMetal`):** 6 estágios progressivos limpos para as **4 peças de Armadura** (*Peitoral, Capacete, Botas e Manoplas* em casca metálica fina e anatômica, sem ângulos de 90°) e para **Escudo**.
+  5. **Têmpera (`Quench`)** e **Acabamento na Bancada (`FinishVise`):** Armaduras e Escudos saem da morsa e são trabalhados no centro da bancada sobre uma manta de couro (`ForgeWorkMat.nif`):
+     - **Armadura (Peitoral, Capacete, Botas e Manoplas):** *Polir peça (shader progressivo) → Rebitar lado esquerdo → Rebitar lado direito → Prender fivela esquerda → Prender fivela direita* (com presilha de ancoragem na borda e passador de saída na fivela).
      - **Escudo:** *Rebitar umbo → Cravar aro 360° → Fixar alça de couro*.
      - **Kit:** *Alinhar pino central → Fixar encaixes → Calibrar corte com pedra*.
 
@@ -57,13 +57,13 @@ Aetherius_Forja/
 │   │       ├── Sounds/                     # 83 arquivos WAV 48kHz remasterizados
 │   │       ├── Translations/               # AetheriusForja_PORTUGUESE.txt
 │   │       └── UI/                         # Pergaminhos RGBA
-│   ├── meshes/AetheriusForja/              # 89 malhas .nif (bancada, estante, moldes, estágios, ferramentas)
+│   ├── meshes/AetheriusForja/              # 113 malhas .nif (bancada, estante, moldes de 4 peças de armadura, estágios, ferramentas)
 │   └── textures/                           # 28 texturas .dds PBR + normal maps
 ├── forge-src/                              # Código-fonte C++23 + testes nativos + geradores Python
 │   ├── CMakeLists.txt
 │   ├── src/sim/                            # ForgeSim.h / ForgeSim.cpp (simulação pura sem Skyrim)
 │   ├── src/plugin/                         # Render3D, Scene, Overlay, Audio, Forge, AetheriusForgeBridge
-│   ├── tests/                              # aetherius_forge_test.cpp (11 suítes unitárias)
+│   ├── tests/                              # aetherius_forge_test.cpp (12 suítes unitárias)
 │   └── tools/                              # make_forge_meshes.py, make_forge_sounds.py, remaster_forge_sounds.py, nif.py
 ├── server/                                 # Serviço autoritativo Node.js + configuração + testes
 │   ├── config/forge-defaults.json
@@ -83,7 +83,7 @@ Aetherius_Forja/
 # 1. Testes do servidor autoritativo (Node.js — 4/4)
 node --test server/tests/forge-minigame.test.cjs
 
-# 2. Testes nativos da simulação pura C++ (ForgeSim — 11/11)
+# 2. Testes nativos da simulação pura C++ (ForgeSim — 12/12)
 forge-src\build_tests\run_tests.bat
 
 # 3. Build completo (testes + compilação Release x64 + cópia para Data\SKSE\Plugins\AetheriusForja.dll)

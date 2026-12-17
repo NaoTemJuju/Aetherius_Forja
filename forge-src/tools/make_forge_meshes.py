@@ -860,29 +860,112 @@ def build_all():
             0.55 * (1.0 - _smoothstep(-0.10, 0.12, d_vents)),
         )
 
+    def write_clay_armor_mold(nif_name, cavity_fn):
+        m_clay, m_cav = build_rect_slab_split(84, 78, ma_hx, ma_hy, ma_top, cavity_fn, uv_scale=0.062, corner_r=1.0, cav_thresh=0.30)
+        m_iron = Mesh()
+        abz, abh, abt = 1.45, 0.80, 0.38
+        m_iron.box(0.0, ma_hy + abt * 0.4, abz, ma_hx + abt, abt * 0.6, abh, uv_scale=0.09)
+        m_iron.box(0.0, -ma_hy - abt * 0.4, abz, ma_hx + abt, abt * 0.6, abh, uv_scale=0.09)
+        m_iron.box(-ma_hx - abt * 0.4, 0.0, abz, abt * 0.6, ma_hy + abt, abh, uv_scale=0.09)
+        m_iron.box(ma_hx + abt * 0.4, 0.0, abz, abt * 0.6, ma_hy + abt, abh, uv_scale=0.09)
+        for sx in (-1.0, 1.0):
+            for sy in (-1.0, 1.0):
+                m_iron.box(sx * (ma_hx - 0.15), sy * (ma_hy - 0.15), 1.82, 1.05, 1.05, 1.84, uv_scale=0.09)
+                m_iron.cylinder((sx * (ma_hx - 0.55), sy * (ma_hy - 0.55), ma_top - 0.1), (sx * (ma_hx - 0.55), sy * (ma_hy - 0.55), ma_top + 0.56), 0.42, segs=10, r1=0.32)
+        for rx in (-5.5, 0.0, 5.5):
+            m_iron.sphere((rx, -ma_hy - abt * 0.9, abz), 0.34, 0.24, 0.34, rings=4, segs=8)
+            m_iron.sphere((rx, ma_hy + abt * 0.9, abz), 0.34, 0.24, 0.34, rings=4, segs=8)
+        add_forged_handle(m_iron, -ma_hx - 0.35, 0.0, 1.60, -1.0, span_y=2.8, out_x=1.65)
+        add_forged_handle(m_iron, ma_hx + 0.35, 0.0, 1.60, 1.0, span_y=2.8, out_x=1.65)
+        write_nif(nif_name, [
+            (nif_name + "Clay", m_clay, "mold_clay", STONE_S),
+            (nif_name + "Cavity", m_cav, "mold_clay_cav", STONE_S),
+            (nif_name + "Iron", m_iron, SKY_IRON, IRON_S),
+        ])
+
     # 16. ForgeMoldArmor.nif — Laje pesada em argila refrataria ocre com cavidade anatomica funda de Peitoral Nordico
     ma_hx, ma_hy, ma_top = 11.0, 9.9, 3.95
-    ma_clay, ma_cav = build_rect_slab_split(84, 78, ma_hx, ma_hy, ma_top, armor_cavity_depth, uv_scale=0.062, corner_r=1.0, cav_thresh=0.30)
-    ma_iron = Mesh()
-    abz, abh, abt = 1.45, 0.80, 0.38
-    ma_iron.box(0.0, ma_hy + abt * 0.4, abz, ma_hx + abt, abt * 0.6, abh, uv_scale=0.09)
-    ma_iron.box(0.0, -ma_hy - abt * 0.4, abz, ma_hx + abt, abt * 0.6, abh, uv_scale=0.09)
-    ma_iron.box(-ma_hx - abt * 0.4, 0.0, abz, abt * 0.6, ma_hy + abt, abh, uv_scale=0.09)
-    ma_iron.box(ma_hx + abt * 0.4, 0.0, abz, abt * 0.6, ma_hy + abt, abh, uv_scale=0.09)
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            ma_iron.box(sx * (ma_hx - 0.15), sy * (ma_hy - 0.15), 1.82, 1.05, 1.05, 1.84, uv_scale=0.09)
-            ma_iron.cylinder((sx * (ma_hx - 0.55), sy * (ma_hy - 0.55), ma_top - 0.1), (sx * (ma_hx - 0.55), sy * (ma_hy - 0.55), ma_top + 0.56), 0.42, segs=10, r1=0.32)
-    for rx in (-5.5, 0.0, 5.5):
-        ma_iron.sphere((rx, -ma_hy - abt * 0.9, abz), 0.34, 0.24, 0.34, rings=4, segs=8)
-        ma_iron.sphere((rx, ma_hy + abt * 0.9, abz), 0.34, 0.24, 0.34, rings=4, segs=8)
-    add_forged_handle(ma_iron, -ma_hx - 0.35, 0.0, 1.60, -1.0, span_y=2.8, out_x=1.65)
-    add_forged_handle(ma_iron, ma_hx + 0.35, 0.0, 1.60, 1.0, span_y=2.8, out_x=1.65)
-    write_nif("ForgeMoldArmor", [
-        ("MoldArmorClay", ma_clay, "mold_clay", STONE_S),
-        ("MoldArmorCavity", ma_cav, "mold_clay_cav", STONE_S),
-        ("MoldArmorIron", ma_iron, SKY_IRON, IRON_S),
-    ])
+    write_clay_armor_mold("ForgeMoldArmor", armor_cavity_depth)
+
+    # 16b. ForgeMoldHelmet.nif — Molde de Capacete / Elmo Nordico (cupula + viseira/nasal + protetores de bochecha)
+    def helmet_cavity_depth(x, y):
+        ax = abs(x)
+        d_dome = _smin(_sd_circle(x, y, 0.0, 1.55, 5.55), _sd_box(x, y, 0.0, -0.55, 5.45, 3.15, 1.45), 0.75)
+        # Protetores de bochecha nas laterais inferiores + abertura facial em T com nasal central
+        d_cheek = _sd_trapezoid(ax, y, 3.35, -3.55, 2.75, 1.75, 1.25, 0.55)
+        d_nasal = _sd_capsule(x, y, 0.0, 0.45, 0.0, -3.55, 0.85)
+        d_helm = _smin(d_dome, d_cheek, 0.55)
+        d_helm = _smin(d_helm, d_nasal, 0.35)
+        # Recorte suave das orbitas oculares e boca abaixo da viseira
+        d_eye = _sd_box(ax, y, 2.05, -0.75, 1.25, 0.72, 0.38)
+        d_mouth = _sd_trapezoid(x, y, 0.0, -4.65, 2.05, 1.95, 1.25, 0.45)
+        d_helm = max(d_helm, -d_eye, -d_mouth)
+        d_sprue = _sd_circle(x, y, 0.0, 7.95, 1.38)
+        d_runs = _sd_capsule(x, y, 0.0, 7.45, 0.0, 6.20, 0.55)
+        d_vents = min(_sd_capsule(x, y, -3.9, -5.8, -5.5, -7.8, 0.22), _sd_capsule(x, y, 3.9, -5.8, 5.5, -7.8, 0.22))
+        base_d = 1.95 * (1.0 - _smoothstep(-0.20, 0.16, d_helm))
+        inside = 1.0 - _smoothstep(-0.75, -0.05, d_helm)
+        crest = 0.46 * math.exp(-((x / 0.85) ** 2)) * _smoothstep(-0.2, 1.8, y) * (1.0 - _smoothstep(5.4, 6.9, y))
+        brow = 0.34 * math.exp(-(((y - 0.55) / 0.52) ** 2)) * (1.0 - _smoothstep(4.4, 5.6, ax))
+        return max(
+            base_d + inside * (crest + brow),
+            1.75 * (1.0 - _smoothstep(-0.22, 0.18, d_sprue)),
+            1.25 * (1.0 - _smoothstep(-0.14, 0.14, d_runs)),
+            0.55 * (1.0 - _smoothstep(-0.10, 0.12, d_vents)),
+        )
+
+    write_clay_armor_mold("ForgeMoldHelmet", helmet_cavity_depth)
+
+    # 16c. ForgeMoldBoots.nif — Molde de Par de Botas / Grevas Blindadas (duas pecas espelhadas lado a lado)
+    def boots_cavity_depth(x, y):
+        def one_boot(bx, by):
+            d_knee = _sd_circle(bx, by, 0.0, 4.15, 2.35)
+            d_shin = _sd_trapezoid(bx, by, 0.0, 0.65, 3.65, 2.35, 1.90, 0.55)
+            d_foot = _sd_trapezoid(bx, by, 0.25, -4.15, 2.25, 1.95, 2.45, 0.85)
+            return _smin(_smin(d_knee, d_shin, 0.55), d_foot, 0.65)
+        d_pair = min(one_boot(-(x + 4.35), y), one_boot(x - 4.35, y))
+        d_sprue = _sd_circle(x, y, 0.0, 7.80, 1.40)
+        d_runs = min(_sd_capsule(x, y, -0.5, 7.25, -4.35, 5.85, 0.46), _sd_capsule(x, y, 0.5, 7.25, 4.35, 5.85, 0.46))
+        d_vents = min(_sd_capsule(x, y, -4.35, -6.1, -5.2, -7.9, 0.22), _sd_capsule(x, y, 4.35, -6.1, 5.2, -7.9, 0.22))
+        base_d = 1.92 * (1.0 - _smoothstep(-0.20, 0.16, d_pair))
+        inside = 1.0 - _smoothstep(-0.75, -0.05, d_pair)
+        lx = abs(x) - 4.35
+        keel = 0.36 * math.exp(-((lx / 0.62) ** 2)) * _smoothstep(-4.8, -1.5, y) * (1.0 - _smoothstep(3.5, 5.4, y))
+        ankle = 0.24 * math.exp(-(((y + 2.15) / 0.48) ** 2)) * (1.0 - _smoothstep(1.8, 2.6, abs(lx)))
+        return max(
+            base_d + inside * (keel + ankle),
+            1.75 * (1.0 - _smoothstep(-0.22, 0.18, d_sprue)),
+            1.22 * (1.0 - _smoothstep(-0.14, 0.14, d_runs)),
+            0.55 * (1.0 - _smoothstep(-0.10, 0.12, d_vents)),
+        )
+
+    write_clay_armor_mold("ForgeMoldBoots", boots_cavity_depth)
+
+    # 16d. ForgeMoldGauntlets.nif — Molde de Par de Manoplas / Bracadeiras Blindadas (duas manoplas espelhadas)
+    def gauntlets_cavity_depth(x, y):
+        def one_gauntlet(gx, gy):
+            d_fingers = _sd_trapezoid(gx, gy, 0.15, 3.75, 2.25, 1.55, 2.05, 0.72)
+            d_thumb = _sd_capsule(gx, gy, -1.65, 1.65, -2.55, 3.15, 0.68)
+            d_palm = _sd_box(gx, gy, 0.0, 0.95, 2.15, 1.75, 0.58)
+            d_cuff = _sd_trapezoid(gx, gy, 0.0, -3.55, 3.05, 1.85, 2.70, 0.62)
+            return _smin(_smin(_smin(d_fingers, d_palm, 0.45), d_thumb, 0.38), d_cuff, 0.55)
+        d_pair = min(one_gauntlet(-(x + 4.45), y), one_gauntlet(x - 4.45, y))
+        d_sprue = _sd_circle(x, y, 0.0, 7.85, 1.40)
+        d_runs = min(_sd_capsule(x, y, -0.5, 7.30, -4.45, 5.65, 0.46), _sd_capsule(x, y, 0.5, 7.30, 4.45, 5.65, 0.46))
+        d_vents = min(_sd_capsule(x, y, -4.45, -6.2, -5.2, -7.9, 0.22), _sd_capsule(x, y, 4.45, -6.2, 5.2, -7.9, 0.22))
+        base_d = 1.90 * (1.0 - _smoothstep(-0.20, 0.16, d_pair))
+        inside = 1.0 - _smoothstep(-0.75, -0.05, d_pair)
+        lx = abs(x) - 4.45
+        knuckle = 0.34 * math.exp(-(((y - 2.35) / 0.45) ** 2)) * (1.0 - _smoothstep(1.8, 2.6, abs(lx)))
+        cuff_rib = 0.28 * math.exp(-((lx / 0.65) ** 2)) * _smoothstep(-5.8, -3.8, y) * (1.0 - _smoothstep(-1.0, 0.4, y))
+        return max(
+            base_d + inside * (knuckle + cuff_rib),
+            1.75 * (1.0 - _smoothstep(-0.22, 0.18, d_sprue)),
+            1.22 * (1.0 - _smoothstep(-0.14, 0.14, d_runs)),
+            0.55 * (1.0 - _smoothstep(-0.10, 0.12, d_vents)),
+        )
+
+    write_clay_armor_mold("ForgeMoldGauntlets", gauntlets_cavity_depth)
 
     # 17. ForgeMoldPad.nif — Base refrataria limpa de apoio no centro da bancada frontal (onde o molde escolhido pousa)
     mp_pad = Mesh()
@@ -1361,6 +1444,18 @@ def build_all():
     )
     write_nif("ForgeMoltenFill_Armor", [("MoltenArmor", mf_armor, SKY_IRON, STEEL_S)])
 
+    for mf_name, cav_fn in (
+        ("ForgeMoltenFill_Helmet", helmet_cavity_depth),
+        ("ForgeMoltenFill_Boots", boots_cavity_depth),
+        ("ForgeMoltenFill_Gauntlets", gauntlets_cavity_depth),
+    ):
+        mf_part = build_molten_grid(
+            68, 64, ma_hx - 0.5, ma_hy - 0.5,
+            lambda x, y, zl, fn=cav_fn: (fn(x, y) > 0.52, zl - 0.14 * (1.0 - _smoothstep(0.52, 1.35, fn(x, y)))),
+            ma_top - 0.48,
+        )
+        write_nif(mf_name, [(mf_name, mf_part, SKY_IRON, STEEL_S)])
+
     mf_shield = build_molten_grid(
         62, 62, ms_rad - 0.5, ms_rad - 0.5,
         lambda x, y, zl: (shield_cavity_depth(x, y, math.hypot(x, y)) > 0.52, zl + 0.24 * _clamp(1.0 - (math.hypot(x, y) / 2.75) ** 2, 0.0, 1.0)),
@@ -1549,6 +1644,267 @@ def build_all():
 
     for stage_idx in range(1, 7):
         write_shape(f"Shape_Armor_{stage_idx}", build_cuirass_stage(stage_idx))
+
+    def append_smooth_shell(m, ctrl_pts, cx, cy, surface_z_fn, n_ang=88, n_rad=14, x_off=0.0):
+        """Gera casca metalica fina e oca por baixo com contorno C2 Chaikin (zero cantos 90 graus)."""
+        pts = list(ctrl_pts)
+        for _ in range(3):
+            nxt = []
+            n = len(pts)
+            for i in range(n):
+                x0, y0 = pts[i]
+                x1, y1 = pts[(i + 1) % n]
+                nxt.append((0.75 * x0 + 0.25 * x1, 0.75 * y0 + 0.25 * y1))
+                nxt.append((0.25 * x0 + 0.75 * x1, 0.25 * y0 + 0.75 * y1))
+            pts = nxt
+
+        # Garante orientacao horaria (area assinada negativa) para normais +Z consistentes
+        area2 = 0.0
+        for i in range(len(pts)):
+            x0, y0 = pts[i]
+            x1, y1 = pts[(i + 1) % len(pts)]
+            area2 += x0 * y1 - x1 * y0
+        if area2 > 0.0:
+            pts.reverse()
+
+        cum = [0.0]
+        for i in range(len(pts)):
+            x0, y0 = pts[i]
+            x1, y1 = pts[(i + 1) % len(pts)]
+            cum.append(cum[-1] + math.hypot(x1 - x0, y1 - y0))
+        total_len = cum[-1]
+        border = []
+        seg = 0
+        for k in range(n_ang):
+            target = (k / n_ang) * total_len
+            while seg < len(pts) - 1 and cum[seg + 1] < target:
+                seg += 1
+            s0, s1 = cum[seg], cum[seg + 1]
+            f = (target - s0) / max(1e-9, s1 - s0)
+            x0, y0 = pts[seg]
+            x1, y1 = pts[(seg + 1) % len(pts)]
+            border.append((x0 + (x1 - x0) * f, y0 + (y1 - y0) * f))
+
+        top_pos = [[None] * n_ang for _ in range(n_rad + 1)]
+        bot_pos = [[None] * n_ang for _ in range(n_rad + 1)]
+        for ir in range(n_rad + 1):
+            u = ir / n_rad
+            rf = u if u < 0.85 else (0.85 + 0.15 * math.sin(((u - 0.85) / 0.15) * math.pi * 0.5))
+            for ia in range(n_ang):
+                bx, by = border[ia]
+                lx = cx + (bx - cx) * rf
+                ly = cy + (by - cy) * rf
+                zt, zb = surface_z_fn(lx, ly, rf)
+                top_pos[ir][ia] = (lx + x_off, ly, zt)
+                bot_pos[ir][ia] = (lx + x_off, ly, zb)
+
+        top_v = [[-1] * n_ang for _ in range(n_rad + 1)]
+        z_ct, z_cb = surface_z_fn(cx, cy, 0.0)
+        c_top = m.v((cx + x_off, cy, z_ct), (0.5, 0.5), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0))
+        c_bot = m.v((cx + x_off, cy, z_cb), (0.5, 0.5), (0.0, 0.0, -1.0), (1.0, 0.0, 0.0))
+        for ir in range(1, n_rad + 1):
+            for ia in range(n_ang):
+                p = top_pos[ir][ia]
+                p_pa = top_pos[ir][(ia - 1) % n_ang]
+                p_na = top_pos[ir][(ia + 1) % n_ang]
+                p_in = top_pos[ir - 1][ia]
+                p_out = top_pos[min(n_rad, ir + 1)][ia]
+                da = sub(p_na, p_pa)
+                dr = sub(p_out, p_in)
+                nrm = norm(cross(dr, da))
+                if nrm[2] < 0.0:
+                    nrm = (-nrm[0], -nrm[1], -nrm[2])
+                top_v[ir][ia] = m.v(p, (p[0] * 0.075 + 0.5, p[1] * 0.075 + 0.5), nrm, (1.0, 0.0, 0.0))
+        bot_v = [[-1] * n_ang for _ in range(n_rad + 1)]
+        for ir in range(1, n_rad + 1):
+            for ia in range(n_ang):
+                p = bot_pos[ir][ia]
+                bot_v[ir][ia] = m.v(p, (p[0] * 0.075 + 0.5, p[1] * 0.075 + 0.5), (0.0, 0.0, -1.0), (1.0, 0.0, 0.0))
+        for ia in range(n_ang):
+            ia2 = (ia + 1) % n_ang
+            m.I += [c_top, top_v[1][ia2], top_v[1][ia]]
+            m.I += [c_bot, bot_v[1][ia], bot_v[1][ia2]]
+        for ir in range(1, n_rad):
+            for ia in range(n_ang):
+                ia2 = (ia + 1) % n_ang
+                a, b = top_v[ir][ia], top_v[ir][ia2]
+                c, d = top_v[ir + 1][ia2], top_v[ir + 1][ia]
+                m.I += [a, b, c, a, c, d]
+                ba, bb = bot_v[ir][ia], bot_v[ir][ia2]
+                bc, bd = bot_v[ir + 1][ia2], bot_v[ir + 1][ia]
+                m.I += [ba, bc, bb, ba, bd, bc]
+        for ia in range(n_ang):
+            ia2 = (ia + 1) % n_ang
+            pt0, pt1 = top_pos[n_rad][ia], top_pos[n_rad][ia2]
+            pb0, pb1 = bot_pos[n_rad][ia], bot_pos[n_rad][ia2]
+            m.quad([pb1, pb0, pt0, pt1], [(0.0, 0.0), (0.08, 0.0), (0.08, 0.08), (0.0, 0.08)])
+
+    # CAPACETE / ELMO (6 estagios progressivos: calota bruta -> cupula alta + viseira + nasal + bochechas suaves!)
+    def build_helmet_stage(stage_idx):
+        t = (stage_idx - 1) / 5.0
+        hx = 6.7 + 0.7 * t
+        hy = 7.6 + 0.8 * t
+        dome = 0.85 + 2.35 * t
+        wall = 0.28 - 0.14 * t
+        half_pts = [
+            (0.00,                    hy * 1.00),           # topo da cupula
+            (hx * 0.34,               hy * 0.96),
+            (hx * 0.66,               hy * 0.82),
+            (hx * 0.88,               hy * 0.56),
+            (hx * 0.98,               hy * 0.22),           # faixa temporal / sobrancelha
+            (hx * (0.98 - 0.03 * t), -hy * 0.16),           # lateral da bochecha
+            (hx * (0.90 - 0.05 * t), -hy * 0.54),           # curva da bochecha
+            (hx * (0.70 - 0.06 * t), -hy * 0.84),           # ponta inferior do protetor de bochecha
+            (hx * (0.44 - 0.04 * t), -hy * (0.82 - 0.08 * t)),
+            (hx * (0.28 - 0.04 * t), -hy * (0.52 - 0.18 * t)),  # recorte da boca/queixo
+            (hx * (0.14 - 0.02 * t), -hy * (0.42 - 0.08 * t)),  # base do nasal
+            (0.00,                   -hy * (0.48 - 0.04 * t)),  # ponta central do protetor nasal
+        ]
+        ctrl = list(half_pts)
+        for px, py in reversed(half_pts[1:-1]):
+            ctrl.append((-px, py))
+
+        def surf_z(x, y, rf):
+            xn = x / hx
+            yn = y / hy
+            edge_in = max(0.0, 1.0 - rf)
+            # Cupula alta hemisferica centrada na coroa do elmo (y ~ +0.25*hy)
+            crown = max(0.0, 1.0 - (xn * 0.92) ** 2 - ((yn - 0.22) * 0.86) ** 2)
+            crest = (0.10 + 0.38 * t) * math.exp(-((x / (0.95 - 0.25 * t)) ** 2)) * _smoothstep(-0.35, 0.25, yn) * _smoothstep(1.02, 0.82, yn)
+            brow = (0.08 + 0.26 * t) * math.exp(-(((yn - 0.02) / 0.13) ** 2)) * (1.0 - _smoothstep(0.72, 0.98, abs(xn)))
+            nasal_ridge = 0.22 * t * math.exp(-((x / 0.72) ** 2)) * _smoothstep(-0.55, -0.35, yn) * _smoothstep(0.18, -0.05, yn)
+            rim = (0.09 * _smoothstep(0.28, 1.0, t)) * math.exp(-(((rf - 0.94) / 0.042) ** 2))
+            shell_z = dome * (0.12 + 0.88 * math.sqrt(max(0.0, crown))) * (0.08 + 0.92 * math.sqrt(max(0.0, edge_in)))
+            tip_taper = math.sqrt(max(0.0, 1.0 - max(0.0, (rf - 0.93) / 0.07) ** 2))
+            edge_wall = wall * (0.55 + 0.45 * tip_taper)
+            zt = shell_z + edge_wall + crest + brow + nasal_ridge + rim
+            zb = max(0.0, shell_z + (crest + brow) * 0.45)
+            return zt, zb
+
+        m = Mesh()
+        append_smooth_shell(m, ctrl, 0.0, 1.45, surf_z, n_ang=96, n_rad=16, x_off=0.0)
+        return m
+
+    for stage_idx in range(1, 7):
+        write_shape(f"Shape_Helmet_{stage_idx}", build_helmet_stage(stage_idx))
+
+    # BOTAS / GREVAS (6 estagios progressivos: par espelhado com joelheira, caneleira curva e biqueira blindada!)
+    def build_boots_stage(stage_idx):
+        t = (stage_idx - 1) / 5.0
+        hx = 3.25 + 0.30 * t
+        hy = 7.7 + 0.7 * t
+        dome = 0.45 + 1.25 * t
+        wall = 0.26 - 0.12 * t
+
+        # Contorno de uma bota direita (+X = lado externo com leve curvatura da biqueira, +Y = joelheira, -Y = biqueira)
+        boot_pts_r = [
+            (0.00,               hy * 1.00),              # topo da joelheira
+            (hx * 0.58,          hy * 0.94),
+            (hx * 0.88,          hy * 0.72),
+            (hx * 0.94,          hy * 0.38),              # lateral externa da caneleira
+            (hx * (0.82 - 0.06 * t),  hy * 0.02),
+            (hx * (0.72 - 0.08 * t), -hy * 0.32),         # tornozelo acinturado
+            (hx * (0.98 + 0.06 * t), -hy * 0.62),         # peito do pe alargado para fora
+            (hx * 1.04,         -hy * 0.86),              # canto externo da biqueira
+            (hx * 0.52,         -hy * 0.99),
+            (0.00,              -hy * 1.00),              # ponta da biqueira
+            (-hx * 0.58,        -hy * 0.95),
+            (-hx * 0.84,        -hy * 0.72),              # lado interno do pe
+            (-hx * (0.70 - 0.06 * t), -hy * 0.32),        # tornozelo interno
+            (-hx * (0.80 - 0.04 * t),  hy * 0.04),
+            (-hx * 0.90,         hy * 0.42),
+            (-hx * 0.82,         hy * 0.74),
+            (-hx * 0.54,         hy * 0.94),
+        ]
+        boot_pts_l = [(-px, py) for (px, py) in boot_pts_r]
+
+        def make_boot_surf(sign_x):
+            def surf_z(x, y, rf):
+                xn = x / hx
+                yn = y / hy
+                edge_in = max(0.0, 1.0 - rf)
+                arc = max(0.0, 1.0 - (xn * 0.92) ** 2) * max(0.0, 1.0 - (yn * 0.86) ** 2)
+                keel = (0.06 + 0.30 * t) * math.exp(-((x / (0.72 - 0.16 * t)) ** 2)) * _smoothstep(-0.85, -0.35, yn) * _smoothstep(0.85, 0.35, yn)
+                knee = 0.24 * t * math.exp(-(((x) / 1.8) ** 2 + ((y - hy * 0.66) / 1.7) ** 2))
+                ankle_fold = 0.14 * t * math.exp(-(((yn + 0.32) / 0.08) ** 2)) * _smoothstep(0.95, 0.55, rf)
+                toe_cap = 0.22 * t * math.exp(-(((x - sign_x * 0.4) / 2.2) ** 2 + ((y + hy * 0.74) / 1.8) ** 2))
+                rim = (0.075 * _smoothstep(0.30, 1.0, t)) * math.exp(-(((rf - 0.94) / 0.045) ** 2))
+                shell_z = dome * (0.16 + 0.84 * arc) * (0.10 + 0.90 * math.sqrt(max(0.0, edge_in)))
+                tip_taper = math.sqrt(max(0.0, 1.0 - max(0.0, (rf - 0.93) / 0.07) ** 2))
+                edge_wall = wall * (0.55 + 0.45 * tip_taper)
+                zt = shell_z + edge_wall + keel + knee + ankle_fold + toe_cap + rim
+                zb = max(0.0, shell_z + (keel + knee + toe_cap) * 0.50)
+                return zt, zb
+            return surf_z
+
+        m = Mesh()
+        append_smooth_shell(m, boot_pts_l, 0.0, 0.1, make_boot_surf(-1.0), n_ang=76, n_rad=13, x_off=-4.65)
+        append_smooth_shell(m, boot_pts_r, 0.0, 0.1, make_boot_surf(+1.0), n_ang=76, n_rad=13, x_off=+4.65)
+        return m
+
+    for stage_idx in range(1, 7):
+        write_shape(f"Shape_Boots_{stage_idx}", build_boots_stage(stage_idx))
+
+    # MANOPLAS / BRACADEIRAS (6 estagios progressivos: par espelhado com canhao de antebraco, dorso, polegar e nos dos dedos!)
+    def build_gauntlets_stage(stage_idx):
+        t = (stage_idx - 1) / 5.0
+        hx = 3.25 + 0.30 * t
+        hy = 7.7 + 0.7 * t
+        dome = 0.42 + 1.12 * t
+        wall = 0.25 - 0.12 * t
+
+        # Manopla direita (+Y = dedos articulados, -X = polegar interno, -Y = canhao largo do antebraco)
+        gaunt_pts_r = [
+            (hx * 0.12,          hy * 1.00),              # ponta dos dedos
+            (hx * 0.62,          hy * 0.92),
+            (hx * 0.84,          hy * 0.68),              # lateral externa dos dedos
+            (hx * 0.88,          hy * 0.34),              # no dos dedos externo
+            (hx * 0.82,          hy * 0.02),              # dorso da mao
+            (hx * (0.72 - 0.06 * t), -hy * 0.24),         # pulso acinturado
+            (hx * 0.94,         -hy * 0.58),              # abertura do canhao do antebraco
+            (hx * 1.02,         -hy * 0.88),              # ponta inferior do canhao
+            (hx * 0.55,         -hy * 0.99),
+            (0.00,              -hy * 1.00),
+            (-hx * 0.58,        -hy * 0.97),
+            (-hx * 0.96,        -hy * 0.84),
+            (-hx * 0.88,        -hy * 0.52),
+            (-hx * (0.70 - 0.06 * t), -hy * 0.22),        # pulso interno
+            (-hx * 0.82,         hy * 0.06),              # base do polegar
+            (-hx * (1.06 + 0.08 * t), hy * 0.28),         # aba protetora do polegar
+            (-hx * 0.96,         hy * 0.48),
+            (-hx * 0.70,         hy * 0.44),              # curva entre polegar e indicador
+            (-hx * 0.68,         hy * 0.74),
+            (-hx * 0.38,         hy * 0.94),
+        ]
+        gaunt_pts_l = [(-px, py) for (px, py) in gaunt_pts_r]
+
+        def make_gaunt_surf():
+            def surf_z(x, y, rf):
+                xn = x / hx
+                yn = y / hy
+                edge_in = max(0.0, 1.0 - rf)
+                arc = max(0.0, 1.0 - (xn * 0.90) ** 2) * max(0.0, 1.0 - (yn * 0.86) ** 2)
+                # Barra dos nos dos dedos (knuckle ridge) + laminas articuladas nos dedos e no canhao
+                knuckle = (0.08 + 0.28 * t) * math.exp(-(((yn - 0.36) / 0.09) ** 2)) * _smoothstep(0.96, 0.50, rf)
+                finger_lames = 0.08 * t * math.sin(yn * 26.0) * _smoothstep(0.40, 0.56, yn) * _smoothstep(0.95, 0.78, yn) * _smoothstep(0.95, 0.55, rf)
+                cuff_keel = (0.06 + 0.24 * t) * math.exp(-((x / (0.85 - 0.18 * t)) ** 2)) * _smoothstep(-0.90, -0.50, yn) * _smoothstep(-0.10, -0.35, yn)
+                wrist_band = 0.12 * t * math.exp(-(((yn + 0.22) / 0.07) ** 2)) * _smoothstep(0.95, 0.55, rf)
+                rim = (0.075 * _smoothstep(0.30, 1.0, t)) * math.exp(-(((rf - 0.94) / 0.045) ** 2))
+                shell_z = dome * (0.16 + 0.84 * arc) * (0.10 + 0.90 * math.sqrt(max(0.0, edge_in)))
+                tip_taper = math.sqrt(max(0.0, 1.0 - max(0.0, (rf - 0.93) / 0.07) ** 2))
+                edge_wall = wall * (0.55 + 0.45 * tip_taper)
+                zt = shell_z + edge_wall + knuckle + finger_lames + cuff_keel + wrist_band + rim
+                zb = max(0.0, shell_z + (knuckle + cuff_keel) * 0.45)
+                return zt, zb
+            return surf_z
+
+        m = Mesh()
+        append_smooth_shell(m, gaunt_pts_l, 0.0, -0.05, make_gaunt_surf(), n_ang=76, n_rad=13, x_off=-4.75)
+        append_smooth_shell(m, gaunt_pts_r, 0.0, -0.05, make_gaunt_surf(), n_ang=76, n_rad=13, x_off=+4.75)
+        return m
+
+    for stage_idx in range(1, 7):
+        write_shape(f"Shape_Gauntlets_{stage_idx}", build_gauntlets_stage(stage_idx))
 
     # ESCUDO (6 estagios progressivos: disco bruto -> domo -> borda reforcada -> nervuras radiais, SEM bolinhas prematuras!)
     shield_specs = (

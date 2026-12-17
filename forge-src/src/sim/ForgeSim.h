@@ -191,8 +191,19 @@ namespace af
 		Crossbow = 8,
 		ArmorPlate = 9,
 		Shield = 10,
-		ToolKit = 11
+		ToolKit = 11,
+		ArmorHelmet = 12,
+		ArmorBoots = 13,
+		ArmorGauntlets = 14
 	};
+
+	inline bool IsArmorShape(WeaponShape a_shape)
+	{
+		return a_shape == WeaponShape::ArmorPlate ||
+		       a_shape == WeaponShape::ArmorHelmet ||
+		       a_shape == WeaponShape::ArmorBoots ||
+		       a_shape == WeaponShape::ArmorGauntlets;
+	}
 
 	struct Spec
 	{
@@ -430,6 +441,7 @@ namespace af
 		bool                 IsGrindOverheating() const { return m_wheelOverheat; }       // true se ficou parado queimando o fio
 		bool                 IsGrindWheelStep() const { return m_stage == Stage::FinishVise && m_loc == PieceLocation::Vise && CurrentViseStep().gesture == ViseGesture::GrindWheel; }
 		const ViseStepSpec&  CurrentViseStep() const;
+		const ViseStepSpec&  ViseStep(int a_index) const;
 		const char*          ViseStageLabel() const;
 
 		double ElapsedSec() const { return m_elapsed; }

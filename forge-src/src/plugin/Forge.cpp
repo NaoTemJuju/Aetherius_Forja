@@ -479,6 +479,18 @@ namespace Forge
 			}
 			const double pieceH = (std::max)(1.2, g_visePieceTopZ - center.z);
 			if (g_sim.Mode() == af::CraftMode::SmeltArmor) {
+				if (g_sim.Shape() == af::WeaponShape::ArmorHelmet) {
+					// Elmo: cupula alta centrada na coroa (ly ~ +0.20)
+					const double dy = a_ly - 0.20;
+					const double domeFrac = Clamp(1.0 - 0.68 * a_lx * a_lx - 0.64 * dy * dy, 0.18, 1.0);
+					return center.z + pieceH * domeFrac;
+				}
+				if (g_sim.Shape() == af::WeaponShape::ArmorBoots || g_sim.Shape() == af::WeaponShape::ArmorGauntlets) {
+					// Par de Botas / Manoplas: duplo domo espelhado (centros em |lx| ~ 0.48)
+					const double dx = (std::abs(a_lx) - 0.48) / 0.42;
+					const double domeFrac = Clamp(1.0 - 0.62 * dx * dx - 0.54 * a_ly * a_ly, 0.22, 1.0);
+					return center.z + pieceH * domeFrac;
+				}
 				// Peitoral (casca fina): mais alto no centro do peito (0,0) e descendo suavemente para ombros (|y|~0.76) e laterais (|x|>0.5)
 				const double domeFrac = Clamp(1.0 - 0.62 * a_lx * a_lx - 0.76 * a_ly * a_ly, 0.18, 1.0);
 				return center.z + pieceH * domeFrac;
@@ -576,7 +588,33 @@ namespace Forge
 			switch (g_sim.Mode()) {
 			case af::CraftMode::SmeltKit:    return "Molde de Ferramenta";
 			case af::CraftMode::SmeltShield: return "Molde de Escudo";
-			default:                         return "Molde de Placa";
+			default:
+				switch (g_sim.Shape()) {
+				case af::WeaponShape::ArmorHelmet:    return "Molde de Capacete";
+				case af::WeaponShape::ArmorBoots:     return "Molde de Botas";
+				case af::WeaponShape::ArmorGauntlets: return "Molde de Manoplas";
+				default:                              return "Molde de Peitoral";
+				}
+			}
+		}
+
+		const char* ArmorMoldMeshPath(af::WeaponShape a_shape)
+		{
+			switch (a_shape) {
+			case af::WeaponShape::ArmorHelmet:    return "AetheriusForja\\ForgeMoldHelmet.nif";
+			case af::WeaponShape::ArmorBoots:     return "AetheriusForja\\ForgeMoldBoots.nif";
+			case af::WeaponShape::ArmorGauntlets: return "AetheriusForja\\ForgeMoldGauntlets.nif";
+			default:                              return "AetheriusForja\\ForgeMoldArmor.nif";
+			}
+		}
+
+		const char* ArmorMoltenFillMeshPath(af::WeaponShape a_shape)
+		{
+			switch (a_shape) {
+			case af::WeaponShape::ArmorHelmet:    return "AetheriusForja\\ForgeMoltenFill_Helmet.nif";
+			case af::WeaponShape::ArmorBoots:     return "AetheriusForja\\ForgeMoltenFill_Boots.nif";
+			case af::WeaponShape::ArmorGauntlets: return "AetheriusForja\\ForgeMoltenFill_Gauntlets.nif";
+			default:                              return "AetheriusForja\\ForgeMoltenFill_Armor.nif";
 			}
 		}
 
@@ -1229,7 +1267,8 @@ namespace Forge
 				if (auto* dh = RE::TESDataHandler::GetSingleton()) {
 					if (auto* form = dh->LookupForm(g_session.outputLocalFormId, g_session.outputPlugin)) {
 						if (auto* armo = form->As<RE::TESObjectARMO>()) {
-							if (armo->HasPartOf(RE::BGSBipedObjectForm::BipedObjectSlot::kShield) ||
+							using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
+							if (armo->HasPartOf(Slot::kShield) ||
 							    armo->HasKeywordString("ArmorShield") ||
 							    lowName.find("escudo") != std::string::npos || lowName.find("shield") != std::string::npos) {
 								a_outMode = af::CraftMode::SmeltShield;
@@ -1237,7 +1276,27 @@ namespace Forge
 								return;
 							}
 							a_outMode = af::CraftMode::SmeltArmor;
-							a_outShape = af::WeaponShape::ArmorPlate;
+							if (armo->HasPartOf(Slot::kFeet) || armo->HasKeywordString("ArmorBoots") ||
+							    lowName.find("bota") != std::string::npos || lowName.find("greva") != std::string::npos ||
+							    lowName.find("boots") != std::string::npos || lowName.find("greaves") != std::string::npos) {
+								a_outShape = af::WeaponShape::ArmorBoots;
+							} else if (armo->HasPartOf(Slot::kHands) || armo->HasPartOf(Slot::kForearms) || armo->HasKeywordString("ArmorGauntlets") ||
+							           lowName.find("manopla") != std::string::npos || lowName.find("braçadeira") != std::string::npos ||
+							           lowName.find("bracadeira") != std::string::npos || lowName.find("bracelete") != std::string::npos ||
+							           lowName.find("luva") != std::string::npos || lowName.find("gauntlet") != std::string::npos ||
+							           lowName.find("bracer") != std::string::npos || lowName.find("gloves") != std::string::npos) {
+								a_outShape = af::WeaponShape::ArmorGauntlets;
+							} else if (armo->HasPartOf(Slot::kHead) || armo->HasPartOf(Slot::kHair) || armo->HasPartOf(Slot::kLongHair) ||
+							           armo->HasPartOf(Slot::kCirclet) || armo->HasKeywordString("ArmorHelmet") ||
+							           lowName.find("elmo") != std::string::npos || lowName.find("capacete") != std::string::npos ||
+							           lowName.find("bacinete") != std::string::npos || lowName.find("celada") != std::string::npos ||
+							           lowName.find("coifa") != std::string::npos || lowName.find("capuz") != std::string::npos ||
+							           lowName.find("helmet") != std::string::npos || lowName.find("helm") != std::string::npos ||
+							           lowName.find("hood") != std::string::npos) {
+								a_outShape = af::WeaponShape::ArmorHelmet;
+							} else {
+								a_outShape = af::WeaponShape::ArmorPlate;
+							}
 							return;
 						}
 						if (auto* weap = form->As<RE::TESObjectWEAP>()) {
@@ -1277,13 +1336,28 @@ namespace Forge
 			if (lowCat.find("armor") != std::string::npos || lowCat.find("armadura") != std::string::npos ||
 			    lowName.find("armadura") != std::string::npos || lowName.find("peitoral") != std::string::npos ||
 			    lowName.find("couraça") != std::string::npos || lowName.find("couraca") != std::string::npos ||
-			    lowName.find("elmo") != std::string::npos || lowName.find("helmet") != std::string::npos ||
-			    lowName.find("bota") != std::string::npos || lowName.find("boots") != std::string::npos ||
-			    lowName.find("manopla") != std::string::npos || lowName.find("gauntlet") != std::string::npos ||
-			    lowName.find("bracer") != std::string::npos || lowName.find("cuirass") != std::string::npos ||
-			    lowName.find("armor") != std::string::npos) {
+			    lowName.find("elmo") != std::string::npos || lowName.find("capacete") != std::string::npos ||
+			    lowName.find("bacinete") != std::string::npos || lowName.find("celada") != std::string::npos ||
+			    lowName.find("helmet") != std::string::npos || lowName.find("bota") != std::string::npos ||
+			    lowName.find("greva") != std::string::npos || lowName.find("boots") != std::string::npos ||
+			    lowName.find("manopla") != std::string::npos || lowName.find("braçadeira") != std::string::npos ||
+			    lowName.find("bracadeira") != std::string::npos || lowName.find("bracelete") != std::string::npos ||
+			    lowName.find("gauntlet") != std::string::npos || lowName.find("bracer") != std::string::npos ||
+			    lowName.find("cuirass") != std::string::npos || lowName.find("armor") != std::string::npos) {
 				a_outMode = af::CraftMode::SmeltArmor;
-				a_outShape = af::WeaponShape::ArmorPlate;
+				if (lowName.find("bota") != std::string::npos || lowName.find("greva") != std::string::npos || lowName.find("boots") != std::string::npos) {
+					a_outShape = af::WeaponShape::ArmorBoots;
+				} else if (lowName.find("manopla") != std::string::npos || lowName.find("braçadeira") != std::string::npos ||
+				           lowName.find("bracadeira") != std::string::npos || lowName.find("bracelete") != std::string::npos ||
+				           lowName.find("gauntlet") != std::string::npos || lowName.find("bracer") != std::string::npos) {
+					a_outShape = af::WeaponShape::ArmorGauntlets;
+				} else if (lowName.find("elmo") != std::string::npos || lowName.find("capacete") != std::string::npos ||
+				           lowName.find("bacinete") != std::string::npos || lowName.find("celada") != std::string::npos ||
+				           lowName.find("helmet") != std::string::npos || lowName.find("helm") != std::string::npos) {
+					a_outShape = af::WeaponShape::ArmorHelmet;
+				} else {
+					a_outShape = af::WeaponShape::ArmorPlate;
+				}
 				return;
 			}
 
@@ -1512,7 +1586,10 @@ namespace Forge
 			case af::WeaponShape::Battleaxe:  targetLen = 62.0; break;
 			case af::WeaponShape::Warhammer:  targetLen = 62.0; break;
 			case af::WeaponShape::Greatsword: targetLen = 84.0; break;
-			case af::WeaponShape::ArmorPlate: return 28.0 + 4.0 * a_shapedProgress;
+			case af::WeaponShape::ArmorPlate:
+			case af::WeaponShape::ArmorHelmet:
+			case af::WeaponShape::ArmorBoots:
+			case af::WeaponShape::ArmorGauntlets: return 28.0 + 4.0 * a_shapedProgress;
 			case af::WeaponShape::Shield:     return 28.0 + 4.0 * a_shapedProgress;
 			case af::WeaponShape::ToolKit:    return 24.0 + 4.0 * a_shapedProgress;
 			default:                          targetLen = 30.0; break;
@@ -1530,6 +1607,9 @@ namespace Forge
 			case af::WeaponShape::Sword:
 			case af::WeaponShape::Crossbow:   fullHalf = 14.0; break;
 			case af::WeaponShape::ArmorPlate:
+			case af::WeaponShape::ArmorHelmet:
+			case af::WeaponShape::ArmorBoots:
+			case af::WeaponShape::ArmorGauntlets:
 			case af::WeaponShape::Shield:     return 13.5;
 			case af::WeaponShape::ToolKit:    return 11.5;
 			default:                          fullHalf = L::kPieceHalfLen; break;
@@ -1570,7 +1650,10 @@ namespace Forge
 			case af::WeaponShape::Greatsword: return "AetheriusForja\\Shape_Greatsword_";
 			case af::WeaponShape::Warhammer:  return "AetheriusForja\\Shape_Warhammer_";
 			case af::WeaponShape::Crossbow:   return "AetheriusForja\\Shape_Crossbow_";
-			case af::WeaponShape::ArmorPlate: return "AetheriusForja\\Shape_Armor_";
+			case af::WeaponShape::ArmorPlate:     return "AetheriusForja\\Shape_Armor_";
+			case af::WeaponShape::ArmorHelmet:    return "AetheriusForja\\Shape_Helmet_";
+			case af::WeaponShape::ArmorBoots:     return "AetheriusForja\\Shape_Boots_";
+			case af::WeaponShape::ArmorGauntlets: return "AetheriusForja\\Shape_Gauntlets_";
 			case af::WeaponShape::Shield:     return "AetheriusForja\\Shape_Shield_";
 			case af::WeaponShape::ToolKit:    return "AetheriusForja\\Shape_Kit_";
 			default:                          return nullptr;
@@ -1665,7 +1748,7 @@ namespace Forge
 			}
 			for (int s = 0; s < 6; ++s) g_pWeaponShapes[s] = -1;
 			if (const char* pfx = ShapeMeshPrefix(g_sim.Shape())) {
-				const int maxStage = (g_sim.Shape() == af::WeaponShape::ArmorPlate || g_sim.Shape() == af::WeaponShape::Shield) ? 6 : 4;
+				const int maxStage = (af::IsArmorShape(g_sim.Shape()) || g_sim.Shape() == af::WeaponShape::Shield) ? 6 : 4;
 				for (int s = 0; s < maxStage; ++s) {
 					g_pWeaponShapes[s] = Scene::Add(std::string(pfx) + std::to_string(s + 1) + ".nif");
 				}
@@ -1725,11 +1808,11 @@ namespace Forge
 			g_pMoldPad          = Scene::Add("AetheriusForja\\ForgeMoldPad.nif");
 			g_pMoldKit          = Scene::Add("AetheriusForja\\ForgeMoldKit.nif");
 			g_pMoldShield       = Scene::Add("AetheriusForja\\ForgeMoldShield.nif");
-			g_pMoldArmor        = Scene::Add("AetheriusForja\\ForgeMoldArmor.nif");
+			g_pMoldArmor        = Scene::Add(ArmorMoldMeshPath(g_sim.Shape()));
 			g_pCrucible         = Scene::Add("AetheriusForja\\ForgeCrucible.nif");
 			g_pCrucibleMolten   = Scene::Add("AetheriusForja\\ForgeCrucibleMolten.nif");
 			g_pMoltenFillKit    = Scene::Add("AetheriusForja\\ForgeMoltenFill_Kit.nif");
-			g_pMoltenFillArmor  = Scene::Add("AetheriusForja\\ForgeMoltenFill_Armor.nif");
+			g_pMoltenFillArmor  = Scene::Add(ArmorMoltenFillMeshPath(g_sim.Shape()));
 			g_pMoltenFillShield = Scene::Add("AetheriusForja\\ForgeMoltenFill_Shield.nif");
 			g_pLeatherWrap      = Scene::Add("AetheriusForja\\ForgeLeatherWrap.nif");
 			for (int i = 0; i < 6; ++i) g_pLeatherRings[i] = Scene::Add("AetheriusForja\\ForgeLeatherRing.nif");
@@ -2619,8 +2702,8 @@ namespace Forge
 						continue;
 					}
 
-					// 1. Corda do fole: exige maos vazias e so puxa novamente depois que a animacao anterior terminar!
-					if ((st == af::Stage::HeatForge || st == af::Stage::HeatMetal || st == af::Stage::ShapeMetal) &&
+					// 1. Corda do fole: liberada a qualquer momento (inclusive durante Fundicao/Molde/Tempera de Armadura/Escudo!)
+					if (st != af::Stage::Finished && !(st == af::Stage::FinishVise && loc == af::PieceLocation::Vise) &&
 					    dRope < Ui::S(92)) {
 						if (g_handTool != HandTool::None) {
 							denyBusyTool();
@@ -2722,8 +2805,8 @@ namespace Forge
 						continue;
 					}
 
-					// 1d. Fundicao (Smelter): clicar na Fundicao ou na pa para jogar carvao (exige maos vazias!)
-					if (g_sim.IsSmeltMode() && (st == af::Stage::HeatMetal || st == af::Stage::ShapeMetal) &&
+					// 1d. Fundicao (Smelter): clicar na Fundicao ou na pa para jogar carvao a qualquer momento (exige maos vazias!)
+					if (g_sim.IsSmeltMode() && st != af::Stage::Finished && !(st == af::Stage::FinishVise && loc == af::PieceLocation::Vise) &&
 					    (dSmelter < Ui::S(245) || ScreenDistTo({ L::kSmelterX + 58.0, L::kSmelterY - 62.0, g_groundZ + 20.0 }, pr.x, pr.y) < Ui::S(145))) {
 						if (st == af::Stage::ShapeMetal && loc == af::PieceLocation::Smelter &&
 						    g_sim.MetalTemp() >= g_sim.MetalColdMin() + 0.08 && g_handTool == HandTool::Tongs && dPiece < Ui::S(120)) {
@@ -3687,7 +3770,7 @@ namespace Forge
 				const bool hiddenInMold = (g_sim.Location() == af::PieceLocation::Mold && g_hold != Hold::Piece);
 				const bool hidePiece = hiddenInChest || hiddenInSmelter || hiddenInCrucible || hiddenInMold;
 
-				const bool hasSixStages = (g_sim.Shape() == af::WeaponShape::ArmorPlate || g_sim.Shape() == af::WeaponShape::Shield);
+				const bool hasSixStages = (af::IsArmorShape(g_sim.Shape()) || g_sim.Shape() == af::WeaponShape::Shield);
 				const int  shapeStage = hasSixStages ? g_sim.ShapeStage6() : g_sim.ShapeStage();
 				Scene::Id  activePiece = g_pWorkpiece;
 				if (shapeStage >= 1 && shapeStage <= 6 && Scene::Valid(g_pWeaponShapes[shapeStage - 1])) {
@@ -3885,8 +3968,8 @@ namespace Forge
 							defSy = 0.95f + 0.05f * subT + 0.032f * hitPulse;
 							defSz = 1.12f - 0.12f * subT - 0.11f * hitPulse;
 						}
-						// Armadura e Escudo preservam orientacao propria (+Y = gola/ombros para cima, sem girar de lado!)
-						const bool alignLong = !(g_sim.Shape() == af::WeaponShape::ArmorPlate || g_sim.Shape() == af::WeaponShape::Shield);
+						// Armaduras (Peitoral/Capacete/Botas/Manoplas) e Escudo preservam orientacao propria (+Y para cima, sem girar de lado!)
+						const bool alignLong = !(af::IsArmorShape(g_sim.Shape()) || g_sim.Shape() == af::WeaponShape::Shield);
 						PlaceFitted(activePiece, g_piecePos, pieceRot, displaySize, 2, 0, alignLong, defSx, defSy, defSz, &placedPieceScale);
 						if (g_sim.Location() == af::PieceLocation::Vise && g_hold != Hold::Piece) {
 							Vec3 pmin{}, pmax{};
@@ -4077,25 +4160,25 @@ namespace Forge
 			};
 			if (inViseClose) {
 				if (g_sim.Mode() == af::CraftMode::SmeltArmor) {
-					// Ordem Armadura: 0=Polir, 1=Rebitar ombro esq, 2=Rebitar ombro dir, 3=Fivela esq, 4=Fivela dir
+					// Ordem Armadura: 0=Polir, 1=Rebitar esq, 2=Rebitar dir, 3=Fivela esq, 4=Fivela dir (coordenadas sincronizadas com ForgeSim!)
 					const int doneSteps = g_sim.ViseStepsDone();
 					if (doneSteps >= 1) {
-						// Ombro esquerdo (pins 0..2): pendentes/ativos no passo 1, permanentes cravados nos passos 2, 3 e 4!
+						const auto& stL = g_sim.ViseStep(1);
 						for (int i = 0; i < 3; ++i) {
 							const double t = -1.0 + i; // -1, 0, +1
-							const double rx = -0.46 + t * 0.12;
-							const double ry = 0.76 + t * 0.03;
+							const double rx = stL.offsetX + t * stL.spanX;
+							const double ry = stL.offsetY + t * stL.spanY;
 							const bool   driven = (doneSteps > 1) || (doneSteps == 1 && i < g_sim.ViseSubIndex());
 							const bool   active = (doneSteps == 1 && i == g_sim.ViseSubIndex());
 							placeRivetPin(i, rx, ry, driven, active);
 						}
 					}
 					if (doneSteps >= 2) {
-						// Ombro direito (pins 3..5): aparecem a partir do passo 2 e permanecem cravados nos passos 3 e 4!
+						const auto& stR = g_sim.ViseStep(2);
 						for (int i = 0; i < 3; ++i) {
 							const double t = -1.0 + i;
-							const double rx = 0.46 + t * 0.12;
-							const double ry = 0.76 + t * 0.03;
+							const double rx = stR.offsetX + t * stR.spanX;
+							const double ry = stR.offsetY + t * stR.spanY;
 							const bool   driven = (doneSteps > 2) || (doneSteps == 2 && i < g_sim.ViseSubIndex());
 							const bool   active = (doneSteps == 2 && i == g_sim.ViseSubIndex());
 							placeRivetPin(3 + i, rx, ry, driven, active);
@@ -4165,9 +4248,13 @@ namespace Forge
 			if (inViseClose) {
 				// Se for Armadura na fivela direita (passo 4), mantem a fivela, presilha e tira esquerda (passo 3) ja presas com saida pelo passador!
 				if (g_sim.Mode() == af::CraftMode::SmeltArmor && g_sim.ViseStepsDone() == 4) {
-					const Vec3   ls0 = ViseLocalToWorld(-0.74, -0.18);
-					const Vec3   ls1 = ViseLocalToWorld(-0.36, -0.18);
-					const Vec3   lsExit = ViseLocalToWorld(-0.18, -0.18); // Ponta saindo da fivela e atravessando o passador!
+					const auto&  stB = g_sim.ViseStep(3);
+					const Vec3   ls0 = ViseLocalToWorld(stB.offsetX, stB.offsetY);
+					const Vec3   ls1 = ViseLocalToWorld(stB.spanX, stB.spanY);
+					const double bxDir = stB.spanX - stB.offsetX;
+					const double byDir = stB.spanY - stB.offsetY;
+					const double bLen = (std::max)(0.05, std::hypot(bxDir, byDir));
+					const Vec3   lsExit = ViseLocalToWorld(stB.spanX + (bxDir / bLen) * 0.18, stB.spanY + (byDir / bLen) * 0.18);
 					const double lYaw = std::atan2(ls1.y - ls0.y, ls1.x - ls0.x);
 					const double lPitch = -std::atan2(ls1.z - ls0.z, (std::max)(0.01, std::hypot(ls1.x - ls0.x, ls1.y - ls0.y)));
 					const double lBkPitch = -std::atan2(lsExit.z - ls1.z, (std::max)(0.01, std::hypot(lsExit.x - ls1.x, lsExit.y - ls1.y)));
@@ -4241,8 +4328,10 @@ namespace Forge
 				if (!g_draggingOutput) {
 					g_outputSpin += a_dt * 0.85f;
 				}
-				PlaceFitted(g_pOutput, { 0.0, -4.0, 34.0 + std::sin(g_time * 2.2) * 1.4 },
-					RotZ(g_outputSpin) * RotX(g_outputPitch), 72.0, 0, 2, false);
+				const double outSize = (g_sim.Mode() == af::CraftMode::SmeltArmor) ? 56.0 : 72.0;
+				const double outZ = (g_sim.Mode() == af::CraftMode::SmeltArmor) ? 35.5 : 34.0;
+				PlaceFitted(g_pOutput, { 0.0, -4.0, outZ + std::sin(g_time * 2.2) * 1.4 },
+					RotZ(g_outputSpin) * RotX(g_outputPitch), outSize, 0, 2, false);
 			}
 
 			// 8. Tenaz/Pinca (troca manual com animacao suave em arco entre a bancada e a mao!)
@@ -4722,10 +4811,16 @@ namespace Forge
 			"AetheriusForja\\ForgeMoldKit.nif",
 			"AetheriusForja\\ForgeMoldShield.nif",
 			"AetheriusForja\\ForgeMoldArmor.nif",
+			"AetheriusForja\\ForgeMoldHelmet.nif",
+			"AetheriusForja\\ForgeMoldBoots.nif",
+			"AetheriusForja\\ForgeMoldGauntlets.nif",
 			"AetheriusForja\\ForgeCrucible.nif",
 			"AetheriusForja\\ForgeCrucibleMolten.nif",
 			"AetheriusForja\\ForgeMoltenFill_Kit.nif",
 			"AetheriusForja\\ForgeMoltenFill_Armor.nif",
+			"AetheriusForja\\ForgeMoltenFill_Helmet.nif",
+			"AetheriusForja\\ForgeMoltenFill_Boots.nif",
+			"AetheriusForja\\ForgeMoltenFill_Gauntlets.nif",
 			"AetheriusForja\\ForgeMoltenFill_Shield.nif",
 			"AetheriusForja\\ForgeLeatherWrap.nif",
 			"AetheriusForja\\ForgeLeatherRing.nif",
@@ -4938,11 +5033,17 @@ namespace Forge
 			"4. Temperar na água",
 			g_sim.ViseStageLabel()
 		};
-		const char* pickMoldStepLabel = "2. Pegar molde de armadura na estante";
+		const char* pickMoldStepLabel = "2. Pegar molde de peitoral na estante";
 		if (g_sim.Mode() == af::CraftMode::SmeltKit) {
 			pickMoldStepLabel = "2. Pegar molde de kit na estante";
 		} else if (g_sim.Mode() == af::CraftMode::SmeltShield) {
 			pickMoldStepLabel = "2. Pegar molde de escudo na estante";
+		} else if (g_sim.Shape() == af::WeaponShape::ArmorHelmet) {
+			pickMoldStepLabel = "2. Pegar molde de capacete na estante";
+		} else if (g_sim.Shape() == af::WeaponShape::ArmorBoots) {
+			pickMoldStepLabel = "2. Pegar molde de botas na estante";
+		} else if (g_sim.Shape() == af::WeaponShape::ArmorGauntlets) {
+			pickMoldStepLabel = "2. Pegar molde de manoplas na estante";
 		}
 		const char* stagesSmelt[6] = {
 			"1. Fundir lingotes na Fundição",
@@ -4995,7 +5096,7 @@ namespace Forge
 			float       rh = inViseOrGrind ? Ui::S(24) : Ui::S(116);
 			const bool  showCoalBar = !inViseOrGrind && (
 				(!g_sim.IsSmeltMode() && (g_sim.CurrentStage() == af::Stage::HeatForge || g_sim.CoalFuel() < 0.78)) ||
-				(g_sim.IsSmeltMode() && (g_sim.Location() == af::PieceLocation::Coals || g_sim.ForgeTemp() > 0.12 || g_sim.CoalFuel() > 0.01)));
+				(g_sim.IsSmeltMode() && (g_sim.Location() == af::PieceLocation::Coals || g_hold == Hold::Bellows || g_hold == Hold::Coal || g_camPanX < -75.0 || g_sim.ForgeTemp() > 0.05 || g_sim.CoalFuel() > 0.01)));
 			const bool  showOxidizedIntegrity = !inViseOrGrind && (g_sim.CurrentStage() == af::Stage::HeatMetal || g_sim.CurrentStage() == af::Stage::CastMold) && g_sim.Integrity() < 0.995;
 			if (!inViseOrGrind && g_sim.CurrentStage() == af::Stage::HeatForge) rh += Ui::S(44);
 			if (!inViseOrGrind && g_sim.CurrentStage() == af::Stage::HeatMetal) rh += Ui::S(44);
@@ -5015,11 +5116,12 @@ namespace Forge
 			char        buf[64]{};
 
 			if (!inViseOrGrind) {
-				// Mostra "Fornalha" sempre que estiver usando a fornalha esquerda (inclusive ao reaquecer armadura/escudo/kit!)
+				// Mostra "Fornalha" sempre que estiver usando ou olhando a fornalha esquerda (a qualquer momento em armadura/escudo/kit!)
 				const bool usingLeftHearth = !g_sim.IsSmeltMode() ||
 					g_sim.Location() == af::PieceLocation::Coals ||
 					g_hold == Hold::Bellows ||
-					(g_sim.CurrentStage() != af::Stage::HeatMetal && g_camPanX < -75.0);
+					g_hold == Hold::Coal ||
+					g_camPanX < -75.0;
 
 				if (usingLeftHearth) {
 					const bool   reheatingMode = (g_sim.CurrentStage() != af::Stage::HeatForge);
