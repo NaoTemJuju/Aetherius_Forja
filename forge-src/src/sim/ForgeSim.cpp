@@ -526,20 +526,21 @@ namespace af
 					ViseGesture::Polish, ViseActionKind::Polish, 0.0, 0.0, 0.56, 0.68, 6, 1.00);
 				m_viseSteps[1] = makeStep("Rebitar lateral esquerda", "Clique nos 4 rebites da lateral no ritmo",
 					ViseGesture::Rivet, ViseActionKind::Rivet, -0.40, 0.18, 0.10, 0.10, 4, 0.95);
-				static constexpr double kHelLx[4] = { -0.20, -0.42, -0.50, -0.42 };
-				static constexpr double kHelLy[4] = {  0.60,  0.40,  0.06, -0.34 };
+				static constexpr double kHelLx[4] = { -0.20, -0.42, -0.50, -0.44 };
+				static constexpr double kHelLy[4] = {  0.60,  0.40,  0.06, -0.26 };
 				setPins(m_viseSteps[1], 4, kHelLx, kHelLy);
 
 				m_viseSteps[2] = makeStep("Rebitar lateral direita", "Clique nos 4 rebites da lateral no ritmo",
 					ViseGesture::Rivet, ViseActionKind::Rivet, 0.40, 0.18, 0.10, 0.10, 4, 1.00);
-				static constexpr double kHelRx[4] = {  0.20,  0.42,  0.50,  0.42 };
-				static constexpr double kHelRy[4] = {  0.60,  0.40,  0.06, -0.34 };
+				static constexpr double kHelRx[4] = {  0.20,  0.42,  0.50,  0.44 };
+				static constexpr double kHelRy[4] = {  0.60,  0.40,  0.06, -0.26 };
 				setPins(m_viseSteps[2], 4, kHelRx, kHelRy);
 
+				// Jugulares ancoradas 100% dentro da borda inferior do elmo, convergindo em direcao ao queixo
 				m_viseSteps[3] = makeStep("Prender jugular esquerda", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, -0.56, -0.26, -0.24, -0.58, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, -0.42, -0.46, -0.14, -0.58, 1, 0.90);
 				m_viseSteps[4] = makeStep("Prender jugular direita", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, 0.56, -0.26, 0.24, -0.58, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, 0.42, -0.46, 0.14, -0.58, 1, 0.90);
 			} else if (m_spec.weaponShape == WeaponShape::ArmorBoots) {
 				// Botas: 1 Polir + 8 Rebites (4 bota esq + 4 bota dir) + 4 Fitas (2 esq + 2 dir) = 7 etapas
 				m_viseStepsRequired = 7;
@@ -547,24 +548,25 @@ namespace af
 					ViseGesture::Polish, ViseActionKind::Polish, 0.0, 0.0, 0.72, 0.70, 6, 1.00);
 				m_viseSteps[1] = makeStep("Rebitar bota esquerda", "Clique nos 4 rebites da bota esquerda no ritmo",
 					ViseGesture::Rivet, ViseActionKind::Rivet, -0.56, 0.20, 0.12, 0.12, 4, 0.95);
-				static constexpr double kBotLx[4] = { -0.70, -0.42, -0.56, -0.56 };
-				static constexpr double kBotLy[4] = {  0.72,  0.72,  0.16, -0.44 };
+				static constexpr double kBotLx[4] = { -0.68, -0.44, -0.56, -0.56 };
+				static constexpr double kBotLy[4] = {  0.72,  0.72,  0.12, -0.46 };
 				setPins(m_viseSteps[1], 4, kBotLx, kBotLy);
 
 				m_viseSteps[2] = makeStep("Rebitar bota direita", "Clique nos 4 rebites da bota direita no ritmo",
 					ViseGesture::Rivet, ViseActionKind::Rivet, 0.56, 0.20, 0.12, 0.12, 4, 1.00);
-				static constexpr double kBotRx[4] = {  0.70,  0.42,  0.56,  0.56 };
-				static constexpr double kBotRy[4] = {  0.72,  0.72,  0.16, -0.44 };
+				static constexpr double kBotRx[4] = {  0.68,  0.44,  0.56,  0.56 };
+				static constexpr double kBotRy[4] = {  0.72,  0.72,  0.12, -0.46 };
 				setPins(m_viseSteps[2], 4, kBotRx, kBotRy);
 
+				// Fitas 100% dentro da largura real da bota (eixo |lx|=0.56, bordas ~0.22..0.91)
 				m_viseSteps[3] = makeStep("Prender fivela superior esq.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, -0.88, 0.36, -0.46, 0.36, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, -0.74, 0.36, -0.42, 0.36, 1, 0.90);
 				m_viseSteps[4] = makeStep("Prender fivela inferior esq.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, -0.86, -0.24, -0.46, -0.24, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, -0.70, -0.22, -0.42, -0.22, 1, 0.90);
 				m_viseSteps[5] = makeStep("Prender fivela superior dir.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, 0.88, 0.36, 0.46, 0.36, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, 0.74, 0.36, 0.42, 0.36, 1, 0.90);
 				m_viseSteps[6] = makeStep("Prender fivela inferior dir.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, 0.86, -0.24, 0.46, -0.24, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, 0.70, -0.22, 0.42, -0.22, 1, 0.90);
 			} else if (m_spec.weaponShape == WeaponShape::ArmorGauntlets) {
 				// Manoplas: 1 Polir + 6 Rebites (3 manopla esq + 3 manopla dir) + 4 Fitas (2 esq + 2 dir) = 7 etapas
 				m_viseStepsRequired = 7;
@@ -572,24 +574,25 @@ namespace af
 					ViseGesture::Polish, ViseActionKind::Polish, 0.0, 0.0, 0.72, 0.70, 6, 1.00);
 				m_viseSteps[1] = makeStep("Rebitar manopla esquerda", "Clique nos 3 rebites da manopla no ritmo",
 					ViseGesture::Rivet, ViseActionKind::Rivet, -0.57, 0.0, 0.10, 0.10, 3, 0.95);
-				static constexpr double kGauLx[3] = { -0.57, -0.70, -0.54 };
-				static constexpr double kGauLy[3] = {  0.44, -0.06, -0.60 };
+				static constexpr double kGauLx[3] = { -0.57, -0.57, -0.57 };
+				static constexpr double kGauLy[3] = {  0.48,  0.12, -0.36 };
 				setPins(m_viseSteps[1], 3, kGauLx, kGauLy);
 
 				m_viseSteps[2] = makeStep("Rebitar manopla direita", "Clique nos 3 rebites da manopla no ritmo",
 					ViseGesture::Rivet, ViseActionKind::Rivet, 0.57, 0.0, 0.10, 0.10, 3, 1.00);
-				static constexpr double kGauRx[3] = {  0.57,  0.70,  0.54 };
-				static constexpr double kGauRy[3] = {  0.44, -0.06, -0.60 };
+				static constexpr double kGauRx[3] = {  0.57,  0.57,  0.57 };
+				static constexpr double kGauRy[3] = {  0.48,  0.12, -0.36 };
 				setPins(m_viseSteps[2], 3, kGauRx, kGauRy);
 
+				// Fitas 100% dentro da largura real do punho/antebraco (eixo |lx|=0.57, sem sair pra manta!)
 				m_viseSteps[3] = makeStep("Prender correia do punho esq.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, -0.88, -0.14, -0.46, -0.14, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, -0.72, -0.14, -0.42, -0.14, 1, 0.90);
 				m_viseSteps[4] = makeStep("Prender correia inferior esq.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, -0.90, -0.62, -0.48, -0.62, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, -0.74, -0.56, -0.42, -0.56, 1, 0.90);
 				m_viseSteps[5] = makeStep("Prender correia do punho dir.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, 0.88, -0.14, 0.46, -0.14, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, 0.72, -0.14, 0.42, -0.14, 1, 0.90);
 				m_viseSteps[6] = makeStep("Prender correia inferior dir.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, 0.90, -0.62, 0.48, -0.62, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, 0.74, -0.56, 0.42, -0.56, 1, 0.90);
 			} else {
 				// Peitoral em pe (+Y = gola/ombros, -Y = cintura): 1 Polir + 12 Rebites (6 esq + 6 dir) + 6 Fitas (3 esq + 3 dir) = 9 etapas
 				m_viseStepsRequired = 9;
@@ -597,28 +600,30 @@ namespace af
 					ViseGesture::Polish, ViseActionKind::Polish, 0.0, 0.0, 0.68, 0.72, 6, 1.00);
 				m_viseSteps[1] = makeStep("Rebitar lado esquerdo", "Clique nos 6 rebites do lado esquerdo no ritmo",
 					ViseGesture::Rivet, ViseActionKind::Rivet, -0.52, 0.40, 0.12, 0.12, 6, 0.95);
-				static constexpr double kPltLx[6] = { -0.56, -0.44, -0.32, -0.68, -0.64, -0.56 };
-				static constexpr double kPltLy[6] = {  0.90,  0.94,  0.90,  0.34, -0.06, -0.52 };
+				// 3 no ombro + 3 na borda lateral intercalados entre as fitas (zero colisao com fitas/fivelas!)
+				static constexpr double kPltLx[6] = { -0.56, -0.44, -0.32, -0.64, -0.70, -0.60 };
+				static constexpr double kPltLy[6] = {  0.90,  0.94,  0.90,  0.42,  0.00, -0.36 };
 				setPins(m_viseSteps[1], 6, kPltLx, kPltLy);
 
 				m_viseSteps[2] = makeStep("Rebitar lado direito", "Clique nos 6 rebites do lado direito no ritmo",
 					ViseGesture::Rivet, ViseActionKind::Rivet, 0.52, 0.40, 0.12, 0.12, 6, 1.00);
-				static constexpr double kPltRx[6] = {  0.56,  0.44,  0.32,  0.68,  0.64,  0.56 };
-				static constexpr double kPltRy[6] = {  0.90,  0.94,  0.90,  0.34, -0.06, -0.52 };
+				static constexpr double kPltRx[6] = {  0.56,  0.44,  0.32,  0.64,  0.70,  0.60 };
+				static constexpr double kPltRy[6] = {  0.90,  0.94,  0.90,  0.42,  0.00, -0.36 };
 				setPins(m_viseSteps[2], 6, kPltRx, kPltRy);
 
+				// Fitas 100% dentro da silhueta da chapa; fitas inferiores trazidas mais para o centro da cintura
 				m_viseSteps[3] = makeStep("Prender fivela superior esq.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, -0.84, 0.18, -0.46, 0.18, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, -0.68, 0.18, -0.36, 0.18, 1, 0.90);
 				m_viseSteps[4] = makeStep("Prender fivela central esq.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, -0.80, -0.18, -0.44, -0.18, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, -0.62, -0.18, -0.32, -0.18, 1, 0.90);
 				m_viseSteps[5] = makeStep("Prender fivela inferior esq.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, -0.76, -0.54, -0.40, -0.54, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, -0.52, -0.54, -0.22, -0.54, 1, 0.90);
 				m_viseSteps[6] = makeStep("Prender fivela superior dir.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, 0.84, 0.18, 0.46, 0.18, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, 0.68, 0.18, 0.36, 0.18, 1, 0.90);
 				m_viseSteps[7] = makeStep("Prender fivela central dir.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, 0.80, -0.18, 0.44, -0.18, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, 0.62, -0.18, 0.32, -0.18, 1, 0.90);
 				m_viseSteps[8] = makeStep("Prender fivela inferior dir.", "Segure a tira na borda e puxe até a fivela",
-					ViseGesture::Tension, ViseActionKind::Leather, 0.76, -0.54, 0.40, -0.54, 1, 0.90);
+					ViseGesture::Tension, ViseActionKind::Leather, 0.52, -0.54, 0.22, -0.54, 1, 0.90);
 			}
 			break;
 		}

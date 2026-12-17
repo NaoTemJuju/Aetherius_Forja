@@ -480,31 +480,37 @@ namespace Forge
 			const double pieceH = (std::max)(1.2, g_visePieceTopZ - center.z);
 			if (g_sim.Mode() == af::CraftMode::SmeltArmor) {
 				if (g_sim.Shape() == af::WeaponShape::ArmorHelmet) {
-					// Capacete 3D hemisferico (displaySize=27.0 -> lx_max=0.628, ly_max=0.818)
+					// Capacete 3D hemisferico (calibrado direto nos vertices de Shape_Helmet_6.nif)
 					const double u = a_lx / 0.628;
 					const double v = a_ly / 0.818;
 					const double r2 = u * u + v * v;
-					const double domeFrac = (r2 < 0.98) ? (0.06 + 0.94 * std::sqrt((std::max)(0.0, 1.0 - r2))) : 0.14;
+					const double domeFrac = (r2 < 0.98) ? (0.10 + 0.90 * std::sqrt((std::max)(0.0, 1.0 - r2))) : 0.16;
 					return center.z + pieceH * domeFrac;
 				}
 				if (g_sim.Shape() == af::WeaponShape::ArmorBoots) {
-					// Par de Botas: duplo domo espelhado (centros reais em |lx| = 0.558, meia-largura = 0.442)
-					const double dx = (std::abs(a_lx) - 0.558) / 0.442;
-					const double dy = a_ly / 1.18;
-					const double domeFrac = Clamp(1.0 - 0.56 * dx * dx - 0.34 * dy * dy, 0.24, 1.0);
+					// Par de Botas (calibrado direto em Shape_Boots_6.nif: joelheira ly=+0.72 -> 0.50, crista ly=0 -> 1.0)
+					const double dx = (std::abs(a_lx) - 0.565) / 0.34;
+					const double dy = (a_ly + 0.04) / 0.96;
+					const double fx = std::pow((std::max)(0.0, 1.0 - 0.85 * dx * dx), 1.35);
+					const double fy = std::pow((std::max)(0.0, 1.0 - 0.76 * dy * dy), 1.30);
+					const double domeFrac = Clamp(0.20 + 0.80 * fx * fy, 0.22, 1.0);
 					return center.z + pieceH * domeFrac;
 				}
 				if (g_sim.Shape() == af::WeaponShape::ArmorGauntlets) {
-					// Par de Manoplas: duplo domo espelhado (centros reais em |lx| = 0.572, meia-largura = 0.420)
-					const double dx = (std::abs(a_lx) - 0.572) / 0.420;
-					const double dy = a_ly / 1.18;
-					const double domeFrac = Clamp(1.0 - 0.56 * dx * dx - 0.34 * dy * dy, 0.24, 1.0);
+					// Par de Manoplas (calibrado direto em Shape_Gauntlets_6.nif)
+					const double dx = (std::abs(a_lx) - 0.570) / 0.34;
+					const double dy = (a_ly + 0.08) / 1.05;
+					const double fx = std::pow((std::max)(0.0, 1.0 - 0.82 * dx * dx), 1.25);
+					const double fy = std::pow((std::max)(0.0, 1.0 - 0.68 * dy * dy), 1.15);
+					const double domeFrac = Clamp(0.22 + 0.78 * fx * fy, 0.22, 1.0);
 					return center.z + pieceH * domeFrac;
 				}
-				// Peitoral (casca fina): mais alto no centro do peito (0,0) e descendo suavemente para ombros (|y|~0.92) e laterais (|x|~0.72)
-				const double u = a_lx / 0.89;
-				const double v = a_ly / 1.18;
-				const double domeFrac = Clamp(1.0 - 0.54 * u * u - 0.62 * v * v, 0.20, 1.0);
+				// Peitoral (calibrado direto em Shape_Armor_6.nif: centro=1.0, ombros e laterais=0.25..0.35)
+				const double u = (std::min)(1.0, std::abs(a_lx) / 0.88);
+				const double v = (std::min)(1.0, std::abs(a_ly - 0.04) / 1.15);
+				const double fx = std::pow((std::max)(0.0, 1.0 - u * u), 2.20);
+				const double fy = std::pow((std::max)(0.0, 1.0 - 0.94 * v * v), 1.35);
+				const double domeFrac = Clamp(0.21 + 0.79 * fx * fy, 0.20, 1.0);
 				return center.z + pieceH * domeFrac;
 			}
 			// Escudo: domo radial central
@@ -4175,7 +4181,7 @@ namespace Forge
 				}
 				const double surfOffset = smallPin
 					? (driven ? (-1.48 * pinScale) : (-0.45 * pinScale))
-					: (driven ? (-1.62 * pinScale) : (-0.68 * pinScale));
+					: (driven ? (-1.72 * pinScale) : (-0.70 * pinScale));
 				const Vec3 surfPos = ViseLocalToWorld(rx, ry);
 				Vec3       pinPos = surfPos + Vec3{ 0.0, 0.0, surfOffset };
 				Quat       pinRot{};
@@ -4251,18 +4257,38 @@ namespace Forge
 				if (Scene::Valid(g_pStrapAnchors[i])) Scene::Hide(g_pStrapAnchors[i], true);
 				if (Scene::Valid(g_pBuckles[i])) Scene::Hide(g_pBuckles[i], true);
 			}
-			auto placeStrap3D = [](Scene::Id id, const Vec3& a, const Vec3& b, float warnRed = 0.0f) {
+			const bool   compactArmorStrap = (g_sim.Mode() == af::CraftMode::SmeltArmor && g_sim.Shape() != af::WeaponShape::ArmorPlate);
+			const float  strapWidthScale = compactArmorStrap ? 0.86f : 1.00f;
+			const float  anchorScale = compactArmorStrap ? 0.82f : 0.98f;
+			const float  buckleScale = compactArmorStrap ? 0.84f : 1.04f;
+			const double strapExitSpan = compactArmorStrap ? 0.11 : 0.15;
+			// Calcula elevacao automatica minima para a tira nunca mergulhar dentro da crista convexa (Capacete, Botas, Manoplas)
+			auto strapBridgeLift = [](double x0, double y0, double x1, double y1) -> double {
+				const double z0 = ViseSurfaceZ(x0, y0);
+				const double z1 = ViseSurfaceZ(x1, y1);
+				double maxNeed = 0.0;
+				for (int k = 1; k <= 4; ++k) {
+					const double t = static_cast<double>(k) / 5.0;
+					const double mx = x0 + (x1 - x0) * t;
+					const double my = y0 + (y1 - y0) * t;
+					const double chordZ = z0 + (z1 - z0) * t;
+					const double need = ViseSurfaceZ(mx, my) - chordZ;
+					if (need > maxNeed) maxNeed = need;
+				}
+				return (maxNeed > 0.05) ? (maxNeed + 0.12) : 0.0;
+			};
+			auto placeStrap3D = [&](Scene::Id id, const Vec3& a, const Vec3& b, float warnRed = 0.0f) {
 				if (!Scene::Valid(id)) return;
 				const double dx = b.x - a.x;
 				const double dy = b.y - a.y;
 				const double dz = b.z - a.z;
 				const double horiz = (std::max)(0.01, std::hypot(dx, dy));
-				const double len3d = (std::max)(2.0, std::sqrt(dx * dx + dy * dy + dz * dz));
+				const double len3d = (std::max)(1.6, std::sqrt(dx * dx + dy * dy + dz * dz));
 				const double yaw = std::atan2(dy, dx);
 				const double pitch = -std::atan2(dz, horiz);
 				Scene::Hide(id, false);
 				Scene::Place(id, a + Vec3{ 0.0, 0.0, 0.22 }, RotZ(yaw) * RotY(pitch), 1.0f);
-				Scene::Stretch(id, static_cast<float>(len3d), 1.05f, 1.05f);
+				Scene::Stretch(id, static_cast<float>(len3d), strapWidthScale, strapWidthScale);
 				auto& lk = Scene::LookOf(id);
 				lk.tint[0] = 1.0f + 0.35f * warnRed;
 				lk.tint[1] = 1.0f - 0.42f * warnRed;
@@ -4271,18 +4297,18 @@ namespace Forge
 				lk.emissive[1] = 0.06f * warnRed;
 				lk.emissive[2] = 0.04f * warnRed;
 			};
-			auto placeAnchor3D = [](Scene::Id id, const Vec3& pos, double yaw, double pitch) {
+			auto placeAnchor3D = [&](Scene::Id id, const Vec3& pos, double yaw, double pitch) {
 				if (!Scene::Valid(id)) return;
 				Scene::Hide(id, false);
-				Scene::Place(id, pos + Vec3{ 0.0, 0.0, 0.14 }, RotZ(yaw) * RotY(pitch), 1.05f);
+				Scene::Place(id, pos + Vec3{ 0.0, 0.0, 0.14 }, RotZ(yaw) * RotY(pitch), anchorScale);
 				auto& lk = Scene::LookOf(id);
 				lk.tint[0] = 0.96f; lk.tint[1] = 0.94f; lk.tint[2] = 0.92f;
 				lk.emissive[0] = lk.emissive[1] = lk.emissive[2] = 0.0f;
 			};
-			auto placeBuckle3D = [](Scene::Id id, const Vec3& pos, double yaw, double pitch, bool greenGlow, float warnRed) {
+			auto placeBuckle3D = [&](Scene::Id id, const Vec3& pos, double yaw, double pitch, bool greenGlow, float warnRed) {
 				if (!Scene::Valid(id)) return;
 				Scene::Hide(id, false);
-				Scene::Place(id, pos + Vec3{ 0.0, 0.0, 0.18 }, RotZ(yaw) * RotY(pitch), 1.12f);
+				Scene::Place(id, pos + Vec3{ 0.0, 0.0, 0.18 }, RotZ(yaw) * RotY(pitch), buckleScale);
 				auto& lk = Scene::LookOf(id);
 				lk.fx2[3] = (g_sim.Mode() == af::CraftMode::SmeltArmor) ? 0.55f : 0.0f;
 				if (warnRed > 0.05f) {
@@ -4302,12 +4328,15 @@ namespace Forge
 					for (int sIdx = 3; sIdx < g_sim.ViseStepsDone() && (1 + (sIdx - 3)) < 6; ++sIdx) {
 						const int    slot = 1 + (sIdx - 3);
 						const auto&  stB = g_sim.ViseStep(sIdx);
-						const Vec3   ls0 = ViseLocalToWorld(stB.offsetX, stB.offsetY);
-						const Vec3   ls1 = ViseLocalToWorld(stB.spanX, stB.spanY);
 						const double bxDir = stB.spanX - stB.offsetX;
 						const double byDir = stB.spanY - stB.offsetY;
 						const double bLen = (std::max)(0.05, std::hypot(bxDir, byDir));
-						const Vec3   lsExit = ViseLocalToWorld(stB.spanX + (bxDir / bLen) * 0.18, stB.spanY + (byDir / bLen) * 0.18);
+						const double exitLx = stB.spanX + (bxDir / bLen) * strapExitSpan;
+						const double exitLy = stB.spanY + (byDir / bLen) * strapExitSpan;
+						const double lift = strapBridgeLift(stB.offsetX, stB.offsetY, stB.spanX, stB.spanY);
+						const Vec3   ls0 = ViseLocalToWorld(stB.offsetX, stB.offsetY) + Vec3{ 0.0, 0.0, lift };
+						const Vec3   ls1 = ViseLocalToWorld(stB.spanX, stB.spanY) + Vec3{ 0.0, 0.0, lift };
+						const Vec3   lsExit = ViseLocalToWorld(exitLx, exitLy) + Vec3{ 0.0, 0.0, lift };
 						const double lYaw = std::atan2(ls1.y - ls0.y, ls1.x - ls0.x);
 						const double lPitch = -std::atan2(ls1.z - ls0.z, (std::max)(0.01, std::hypot(ls1.x - ls0.x, ls1.y - ls0.y)));
 						const double lBkPitch = -std::atan2(lsExit.z - ls1.z, (std::max)(0.01, std::hypot(lsExit.x - ls1.x, lsExit.y - ls1.y)));
@@ -4318,14 +4347,17 @@ namespace Forge
 				}
 				if (curViseStep.gesture == af::ViseGesture::Tension &&
 				    !(g_isIronDaggerProto && curViseStep.kind == af::ViseActionKind::Clamp)) {
-					const Vec3   pStart = ViseLocalToWorld(curViseStep.offsetX, curViseStep.offsetY);
-					const Vec3   pTarget = ViseLocalToWorld(curViseStep.spanX, curViseStep.spanY);
 					const double lxDir = curViseStep.spanX - curViseStep.offsetX;
 					const double lyDir = curViseStep.spanY - curViseStep.offsetY;
 					const double lLen = (std::max)(0.05, std::hypot(lxDir, lyDir));
-					const double exitLx = curViseStep.spanX + (lxDir / lLen) * 0.18;
-					const double exitLy = curViseStep.spanY + (lyDir / lLen) * 0.18;
-					const Vec3   pExit = ViseLocalToWorld(exitLx, exitLy);
+					const double exitLx = curViseStep.spanX + (lxDir / lLen) * strapExitSpan;
+					const double exitLy = curViseStep.spanY + (lyDir / lLen) * strapExitSpan;
+					const double lift = (g_sim.Mode() == af::CraftMode::SmeltArmor)
+						? strapBridgeLift(curViseStep.offsetX, curViseStep.offsetY, curViseStep.spanX, curViseStep.spanY)
+						: 0.0;
+					const Vec3   pStart = ViseLocalToWorld(curViseStep.offsetX, curViseStep.offsetY) + Vec3{ 0.0, 0.0, lift };
+					const Vec3   pTarget = ViseLocalToWorld(curViseStep.spanX, curViseStep.spanY) + Vec3{ 0.0, 0.0, lift };
+					const Vec3   pExit = ViseLocalToWorld(exitLx, exitLy) + Vec3{ 0.0, 0.0, lift };
 					const double dirAng = std::atan2(pTarget.y - pStart.y, pTarget.x - pStart.x);
 					const double slopePitch = -std::atan2(pTarget.z - pStart.z, (std::max)(0.01, std::hypot(pTarget.x - pStart.x, pTarget.y - pStart.y)));
 					const double bkPitch = -std::atan2(pExit.z - pTarget.z, (std::max)(0.01, std::hypot(pExit.x - pTarget.x, pExit.y - pTarget.y)));

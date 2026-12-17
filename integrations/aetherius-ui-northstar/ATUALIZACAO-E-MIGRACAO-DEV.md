@@ -27,7 +27,7 @@
 #### Arquivo binário modificado (1)
 | Status | Caminho relativo | SHA-256 (Release x64 SE/AE) |
 |---|---|---|
-| **Modificado** | `Data/SKSE/Plugins/AetheriusForja.dll` | `2785C3EF8B8A0E4A2779C9F8FCAEB476C3E4F3A4604617CE2DDC0AF75E8F8FB9` |
+| **Modificado** | `Data/SKSE/Plugins/AetheriusForja.dll` | `3781868EEF1696D753096440F0CAA10E278FCF6D442575F7B6C5A5F1F8DF5644` |
 
 #### Malhas `.nif` modificadas ou novas (25)
 | Status | Grupo | Arquivos em `Data/meshes/AetheriusForja/` |
@@ -48,7 +48,7 @@
 |---|---|
 | `forge-src/src/sim/ForgeSim.h` | Novos valores `ArmorHelmet`, `ArmorBoots`, `ArmorGauntlets` em `WeaponShape`; helper `IsArmorShape()`; `kMaxViseSteps` expandido de `6` para `10`; `customPinCount` + `customPinX/Y[6]` em `ViseStepSpec`; declaração `ViseStepRivetPinPos(stepIdx, pinIdx, outX, outY)`. |
 | `forge-src/src/sim/ForgeSim.cpp` | Aquecimento livre da fornalha (`AddCoal` / `PumpBellows`) e fundição (`StokeSmelter`) em qualquer etapa de Armadura/Escudo (`m_stage != Stage::Finished`); alvos de bigorna próprios para Capacete (padrão circular na cúpula), Botas e Manoplas; etapas e coordenadas exatas de rebites e fitas para cada uma das 4 peças de armadura (`ArmorPlate` = 9 etapas, `ArmorHelmet` = 5, `ArmorBoots` = 7, `ArmorGauntlets` = 7); implementação de `ViseStepRivetPinPos`. |
-| `forge-src/src/plugin/Forge.cpp` | Detecção automática das 4 peças via biped slots de `RE::TESObjectARMO` + fallback PT-BR/EN; seleção dinâmica de molde/preenchimento/estágios `1..6` para cada peça; redução da prévia final (`g_pOutput`) de Armadura de `72.0` para `56.0` (`Z = 35.5`); HUD exibindo **Fornalha** e **Carvão (Fornalha)** também em Armadura/Escudo ao olhar para a esquerda (`g_camPanX < -75`) ou segurar carvão/fole; arrays expandidos `g_pRivetPins[12]`, `g_pStrapSegs[6]`, `g_pStrapAnchors[6]`, `g_pBuckles[6]`; `ViseSurfaceZ` calibrada individualmente por peça; `ScreenToViseLocal` com 3 iterações de ponto fixo no Capacete 3D (elimina paralaxe); profundidade real de rebites (`pinScale = 1.05f`, `driven = -1.62 * pinScale`) com alinhamento pela normal 3D da cúpula no Capacete; renderização persistente de todas as fitas já concluídas; bloqueio em `HandlePieceDrop` para nunca pousar lingote na bancada (`PieceLocation::Rack`). |
+| `forge-src/src/plugin/Forge.cpp` | Detecção automática das 4 peças via biped slots de `RE::TESObjectARMO` + fallback PT-BR/EN; seleção dinâmica de molde/preenchimento/estágios `1..6` para cada peça; redução da prévia final (`g_pOutput`) de Armadura de `72.0` para `56.0` (`Z = 35.5`); HUD exibindo **Fornalha** e **Carvão (Fornalha)** também em Armadura/Escudo ao olhar para a esquerda (`g_camPanX < -75`) ou segurar carvão/fole; arrays expandidos `g_pRivetPins[12]`, `g_pStrapSegs[6]`, `g_pStrapAnchors[6]`, `g_pBuckles[6]`; `ViseSurfaceZ` calibrada diretamente sobre os vértices reais dos 4 `.nif` (elimina rebites levantados nas laterais do Peitoral e na joelheira das Botas); `ScreenToViseLocal` com 3 iterações de ponto fixo no Capacete 3D (elimina paralaxe); profundidade real de rebites (`pinScale = 1.05f`, `driven = -1.72 * pinScale`) com alinhamento pela normal 3D da cúpula no Capacete; `strapBridgeLift` + escala proporcional de fivelas/âncoras em Capacete, Botas e Manoplas (elimina clipping sobre cristas convexas e mantém 100% das âncoras dentro da peça); renderização persistente de todas as fitas já concluídas; bloqueio em `HandlePieceDrop` para nunca pousar lingote na bancada (`PieceLocation::Rack`). |
 | `forge-src/tools/make_forge_meshes.py` | Geração das 24 novas malhas de Capacete, Botas e Manoplas e atualização de `ForgeMoldArmor.nif`; remodelagem completa do Capacete (`Shape_Helmet_1..6.nif`, `ForgeMoldHelmet.nif`, `ForgeMoltenFill_Helmet.nif`) para formato universal 3D hemisférico oco de parede dupla com faixa inferior reforçada e crista sagital. |
 | `forge-src/tests/aetherius_forge_test.cpp` | Nova suíte `TestAllFourArmorPiecesAndFreeHearthHeat` + atualização de `TestNewCoalSmeltCapPourAndViseModes` e `TestTactileViseGesturesAllEquipment` validando todas as 4 peças, contagens exatas de rebites/fitas e aquecimento livre (**12/12 testes passando**). |
 
@@ -93,15 +93,18 @@ O primeiro protótipo de capacete do Update 1 tinha aspecto de placa plana dobra
 
 **Ajustes técnicos na renderização 3D da bancada:**
 - **Profundidade exata dos rebites:** `ForgeRivetPin.nif` possui haste em `z = 0.0..1.55` e cabeça esférica em `z = 1.23..2.07`. Com `pinScale = 1.05f` para armaduras:
-  - Pendente: `surfOffset = -0.68 * pinScale` (saliente para o jogador enxergar e cravar).
-  - Cravado (`driven`): `surfOffset = -1.62 * pinScale` (100% da haste afundada dentro do metal, restando apenas a cabeça arredondada rente à superfície).
+  - Pendente: `surfOffset = -0.70 * pinScale` (saliente para o jogador enxergar e cravar).
+  - Cravado (`driven`): `surfOffset = -1.72 * pinScale` (100% da haste afundada dentro do metal, restando apenas a calota redonda da cabeça totalmente rente à superfície, inclusive nas laterais do Peitoral e na joelheira das Botas).
 - **Inclinação pela normal da cúpula (Capacete 3D):** em `placeRivetPin`, o plugin calcula a normal 3D local por diferenças finitas em `ViseLocalToWorld`, orienta o pino com `RotZ(yaw) * RotY(tilt)` e aplica `surfPos + nrm * surfOffset`, garantindo que os 8 rebites entrem perpendicularmente na curvatura redonda do elmo.
-- **Superfície calibrada por modelo (`ViseSurfaceZ`):**
-  - `ArmorBoots`: duplo domo centrado nos eixos reais das duas botas (`|lx| = 0.558`).
-  - `ArmorGauntlets`: duplo domo centrado nos eixos reais das duas manoplas (`|lx| = 0.572`).
+- **Superfície calibrada diretamente nos vértices reais dos 4 `.nif` (`ViseSurfaceZ`):**
+  - `ArmorBoots`: perfil real da crista até a joelheira (`ly = +0.72`) e bordas laterais, centrado no eixo real de cada bota (`|lx| = 0.565`).
+  - `ArmorGauntlets`: perfil real do dorso, punho e antebraço, centrado no eixo real de cada manopla (`|lx| = 0.570`).
   - `ArmorHelmet`: cúpula hemisférica (`lx / 0.628`, `ly / 0.818`).
-  - `ArmorPlate`: curvatura anatômica real (`lx / 0.89`, `ly / 1.18`).
-- **Fitas persistentes:** todas as fitas/presilhas/fivelas já presas permanecem visíveis simultaneamente em 3D (`g_pStrapSegs[6]`, `g_pStrapAnchors[6]`, `g_pBuckles[6]`, `g_pRivetPins[12]`) até o fim do acabamento.
+  - `ArmorPlate`: queda anatômica real do centro do peito até os ombros e bordas laterais (`|lx| / 0.88`, `|ly - 0.04| / 1.15`).
+- **Fitas 100% contidas na silhueta + ponte automática contra clipping (`strapBridgeLift`):**
+  - Todas as âncoras e fivelas foram reposicionadas **dentro** da borda real de cada malha (incluindo as fitas inferiores do Peitoral trazidas mais para o centro da cintura e intercaladas com os rebites laterais para zero colisão, e jugulares do Capacete ancoradas dentro da borda inferior-lateral).
+  - Em peças convexas (Capacete, Botas e Manoplas), `strapBridgeLift` amostra 4 pontos intermediários de `ViseSurfaceZ` entre a âncora e a fivela para impedir que a crista do metal atravesse o meio da tira de couro, usando escala proporcional mais compacta (`anchorScale = 0.82f`, `buckleScale = 0.84f`, `strapWidthScale = 0.86f`) para encaixe limpo na largura de cada peça.
+  - Todas as fitas/presilhas/fivelas já presas permanecem visíveis simultaneamente em 3D (`g_pStrapSegs[6]`, `g_pStrapAnchors[6]`, `g_pBuckles[6]`, `g_pRivetPins[12]`) até o fim do acabamento.
 
 ### 3.4. Prévia 3D Final de Armaduras ~20% Menor (Update 1)
 - Em `Forge.cpp`, na tela de conclusão (`g_pOutput`), o tamanho da prévia 3D rotativa para `CraftMode::SmeltArmor` foi reduzido de `72.0` para **`56.0`** (cerca de -22%) e centralizado em `Z = 35.5`, evitando que botas, peitorais ou capacetes grandes ultrapassem a caixa de conclusão. Armas e Escudos mantêm `72.0`.
@@ -124,7 +127,7 @@ O primeiro protótipo de capacete do Update 1 tinha aspecto de placa plana dobra
 Use esta opção se você já tem o servidor oficial integrado e **não quer mexer no código do servidor**:
 
 1. **No modpack do cliente (`AETHERIUS - FORJA/`):**
-   - Substitua **apenas** `SKSE/Plugins/AetheriusForja.dll` pela versão nova (`Data/SKSE/Plugins/AetheriusForja.dll`, SHA-256 `2785C3EF8B8A0E4A2779C9F8FCAEB476C3E4F3A4604617CE2DDC0AF75E8F8FB9`).
+   - Substitua **apenas** `SKSE/Plugins/AetheriusForja.dll` pela versão nova (`Data/SKSE/Plugins/AetheriusForja.dll`, SHA-256 `3781868EEF1696D753096440F0CAA10E278FCF6D442575F7B6C5A5F1F8DF5644`).
    - Copie os **25 arquivos `.nif`** listados na [Seção 2.1](#21-pacote-cliente-data--26-arquivos-no-total) para `meshes/AetheriusForja/` (sobrescrevendo apenas `ForgeMoldArmor.nif` e adicionando os 24 novos arquivos de Helmet, Boots e Gauntlets).
    - **NÃO sobrescreva** `SKSE/Plugins/AetheriusForja.ini` se o servidor oficial já tiver parâmetros próprios nele.
 2. **No servidor oficial (`AetheriusUI_Northstar` / Node.js):**
