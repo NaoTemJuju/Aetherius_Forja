@@ -267,6 +267,9 @@ namespace af
 		double         chargeSpeed = 0.70;
 		ViseActionKind kind = ViseActionKind::Clamp;
 		ViseGesture    gesture = ViseGesture::Twist;
+		int            customPinCount = 0; // se > 0, usa customPinX/Y em vez de linha/cruz automatica
+		double         customPinX[6]{};
+		double         customPinY[6]{};
 	};
 
 	struct Line
@@ -415,7 +418,7 @@ namespace af
 		int    MaxQuenchDips() const { return m_maxQuenchDips; }
 
 		// Morsa (minigame tatil diferenciado por Arma/Subtipo, Armadura, Escudo e Kit)
-		static constexpr int kMaxViseSteps = 6;
+		static constexpr int kMaxViseSteps = 10;
 		bool                 IsChargingVise() const { return m_chargingVise; }
 		double               ViseCharge() const { return m_viseCharge; }       // 0..1
 		double               ViseLo() const;
@@ -432,6 +435,7 @@ namespace af
 		double               ViseGuideX() const;
 		double               ViseGuideY() const;
 		void                 ViseRivetPinPos(int a_idx, double& a_outX, double& a_outY) const;
+		void                 ViseStepRivetPinPos(int a_stepIdx, int a_pinIdx, double& a_outX, double& a_outY) const;
 		double               ViseCursorX() const { return m_viseLastX; }
 		double               ViseCursorY() const { return m_viseLastY; }
 		double               ViseSharpenContact() const { return m_viseSharpenContact; } // 0..1 contato continuo da pedra/rebolo

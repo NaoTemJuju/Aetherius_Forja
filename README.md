@@ -21,7 +21,11 @@ Minigame 3D interativo de ferraria **100% mouse-first** para o servidor de RP **
   3. **Despejar e Solidificar (`CastMold`):** cadinho com despejo animado no contorno real da peça e devolução por clique esquerdo ou direito.
   4. **Reaquecer e Moldar na Bigorna (`ShapeMetal`):** 6 estágios progressivos limpos para as **4 peças de Armadura** (*Peitoral, Capacete, Botas e Manoplas* em casca metálica fina e anatômica, sem ângulos de 90°) e para **Escudo**.
   5. **Têmpera (`Quench`)** e **Acabamento na Bancada (`FinishVise`):** Armaduras e Escudos saem da morsa e são trabalhados no centro da bancada sobre uma manta de couro (`ForgeWorkMat.nif`):
-     - **Armadura (Peitoral, Capacete, Botas e Manoplas):** *Polir peça (shader progressivo) → Rebitar lado esquerdo → Rebitar lado direito → Prender fivela esquerda → Prender fivela direita* (com presilha de ancoragem na borda e passador de saída na fivela).
+  - **Armadura (4 modelos próprios):** *Polir peça (shader progressivo) → Rebitar lado esquerdo → Rebitar lado direito → Prender fitas de couro e fivelas*:
+    - **Peitoral:** 12 rebites (6+6) + 6 fitas de couro (9 etapas);
+    - **Capacete (3D redondo universal):** 8 rebites (4+4 inclinados na cúpula) + 2 fitas jugulares (5 etapas);
+    - **Botas:** 8 rebites (4+4) + 4 fitas de couro (7 etapas);
+    - **Manoplas:** 6 rebites (3+3) + 4 fitas de couro (7 etapas).
      - **Escudo:** *Rebitar umbo → Cravar aro 360° → Fixar alça de couro*.
      - **Kit:** *Alinhar pino central → Fixar encaixes → Calibrar corte com pedra*.
 
@@ -71,7 +75,8 @@ Aetherius_Forja/
 │   ├── src/index.cjs
 │   └── tests/forge-minigame.test.cjs       # 4 suítes de teste autoritativo / anti-cheat
 ├── integrations/aetherius-ui-northstar/
-│   └── INTEGRACAO-FORJA-3D.md              # Guia completo de integração Cliente + Servidor + Produção
+│   ├── INTEGRACAO-FORJA-3D.md              # Guia completo de integração Cliente + Servidor + Produção
+│   └── ATUALIZACAO-E-MIGRACAO-DEV.md       # Changelog detalhado desde 93e74c9 e guia de update seguro para o dev oficial
 └── build-forja.bat                         # Pipeline de testes Node + C++ + build Release da DLL
 ```
 
@@ -96,7 +101,6 @@ build-forja.bat
 
 ## Integração com o Servidor Oficial (`AetheriusUI_Northstar`)
 
-Consulte o guia técnico completo em [`integrations/aetherius-ui-northstar/INTEGRACAO-FORJA-3D.md`](integrations/aetherius-ui-northstar/INTEGRACAO-FORJA-3D.md), incluindo:
-- Contrato JSON completo de `AetheriusForge.StartMinigame` / `CancelMinigame` / `MinigameResult`;
-- Pontos de ligação no cliente (`aetherius-client-main`) e no servidor (`aetherius-server-main`);
-- Recomendações de produção para resolução de plugins **`.esl`** / chaves estáveis (`Plugin.esl|LocalFormID`) sem dependência de load order fixa.
+Consulte os guias técnicos em `integrations/aetherius-ui-northstar/`:
+- **Integração completa (primeira instalação):** [`INTEGRACAO-FORJA-3D.md`](integrations/aetherius-ui-northstar/INTEGRACAO-FORJA-3D.md) — contrato JSON, pontos de ligação cliente/servidor e resolução segura de `.esl` sem load order fixa.
+- **Atualização incremental no servidor oficial (a partir do commit `93e74c9`):** [`ATUALIZACAO-E-MIGRACAO-DEV.md`](integrations/aetherius-ui-northstar/ATUALIZACAO-E-MIGRACAO-DEV.md) — lista exata dos 26 arquivos cliente alterados, SHA-256 da DLL, changelog técnico completo e instruções para atualizar sem sobrescrever/reverter o servidor oficial.

@@ -432,8 +432,9 @@ static void TestNewCoalSmeltCapPourAndViseModes()
 	assert(armor.PlaceInCoals());
 	assert(armor.CurrentStage() == Stage::ShapeMetal && armor.Location() == PieceLocation::Coals);
 
-	// 3. Morsa/Bancada diferenciada por tipo (Armadura=5 etapas iniciando em Polir, Escudo=3 etapas, Arma=3 etapas)
-	assert(armor.ViseStepsRequired() == 5);
+	// 3. Morsa/Bancada diferenciada por tipo (Peitoral=9 etapas [1 Polir + 12 rebites + 6 fitas], Escudo=3 etapas, Arma=4 etapas)
+	assert(armor.ViseStepsRequired() == 9);
+	assert(armor.ViseStep(1).repsRequired == 6 && armor.ViseStep(2).repsRequired == 6);
 	assert(armor.CurrentViseStep().kind == ViseActionKind::Polish);
 	assert(armor.CurrentViseStep().gesture == ViseGesture::Polish);
 
@@ -887,20 +888,20 @@ static void TestTactileViseGesturesAllEquipment()
 		assert(ar.ReleaseQuench() == QuenchFeedback::Success);
 		assert(ar.MoveToVise());
 
-		// Passo 0: Polir a chapa
+		// Passo 0: Polir a chapa; Passos 1..2: Rebitar (6 esq + 6 dir = 12); Passos 3..8: 6 Fivelas (3 esq + 3 dir)
+		assert(ar.ViseStepsRequired() == 9);
 		assert(ar.CurrentViseStep().gesture == ViseGesture::Polish);
 		RunCurrentViseStepGesture(ar);
 		assert(ar.ViseStepsDone() == 1);
 		assert(ar.ArmorPolishProgress() >= 0.999);
-		// Passos 1..2: Rebitar ombros; Passos 3..4: Fivelas esquerda e direita
-		assert(ar.CurrentViseStep().gesture == ViseGesture::Rivet);
+		assert(ar.CurrentViseStep().gesture == ViseGesture::Rivet && ar.CurrentViseStep().repsRequired == 6);
 		RunCurrentViseStepGesture(ar);
-		assert(ar.CurrentViseStep().gesture == ViseGesture::Rivet);
+		assert(ar.CurrentViseStep().gesture == ViseGesture::Rivet && ar.CurrentViseStep().repsRequired == 6);
 		RunCurrentViseStepGesture(ar);
-		assert(ar.CurrentViseStep().gesture == ViseGesture::Tension);
-		RunCurrentViseStepGesture(ar);
-		assert(ar.CurrentViseStep().gesture == ViseGesture::Tension);
-		RunCurrentViseStepGesture(ar);
+		for (int strap = 0; strap < 6; ++strap) {
+			assert(ar.CurrentViseStep().gesture == ViseGesture::Tension);
+			RunCurrentViseStepGesture(ar);
+		}
 		assert(ar.IsFinished() && ar.CurrentOutcome() == Outcome::Success);
 		assert(ar.ArmorPolishProgress() >= 0.999);
 	}
@@ -983,11 +984,17 @@ static void TestAllRanksBladeHandleAssembly()
 
 static void TestAllFourArmorPiecesAndFreeHearthHeat()
 {
-	const WeaponShape pieces[4] = {
-		WeaponShape::ArmorPlate,
-		WeaponShape::ArmorHelmet,
-		WeaponShape::ArmorBoots,
-		WeaponShape::ArmorGauntlets
+	struct ArmorCase {
+		WeaponShape shape;
+		int         expectedSteps;
+		int         expectedRivetsPerSide;
+		int         expectedStraps;
+	};
+	const ArmorCase pieces[4] = {
+		{ WeaponShape::ArmorPlate,     9, 6, 6 }, // Peitoral: 12 rebites + 6 fitas
+		{ WeaponShape::ArmorHelmet,    5, 4, 2 }, // Capacete:  8 rebites + 2 fitas jugulares
+		{ WeaponShape::ArmorBoots,     7, 4, 4 }, // Botas:     8 rebites + 4 fitas
+		{ WeaponShape::ArmorGauntlets, 7, 3, 4 }, // Manoplas:  6 rebites + 4 fitas
 	};
 	for (int pi = 0; pi < 4; ++pi) {
 		ForgeSim ar;
@@ -995,7 +1002,7 @@ static void TestAllFourArmorPiecesAndFreeHearthHeat()
 		sp.rankTier = 2 + (pi % 4);
 		sp.materialTier = 1 + pi;
 		sp.craftMode = CraftMode::SmeltArmor;
-		sp.weaponShape = pieces[pi];
+		sp.weaponShape = pieces[pi].shape;
 		sp.requireCoal = true;
 		sp.requireViseFinish = true;
 		sp.seed = 8100u + static_cast<unsigned>(pi);
@@ -1049,8 +1056,11 @@ static void TestAllFourArmorPiecesAndFreeHearthHeat()
 		assert(ar.ReleaseQuench() == QuenchFeedback::Success);
 		assert(ar.MoveToVise());
 
-		assert(ar.ViseStepsRequired() == 5);
-		for (int step = 0; step < 5; ++step) {
+		assert(ar.ViseStepsRequired() == pieces[pi].expectedSteps);
+		assert(ar.ViseStep(1).repsRequired == pieces[pi].expectedRivetsPerSide);
+		assert(ar.ViseStep(2).repsRequired == pieces[pi].expectedRivetsPerSide);
+		assert((ar.ViseStepsRequired() - 3) == pieces[pi].expectedStraps);
+		for (int step = 0; step < pieces[pi].expectedSteps; ++step) {
 			RunCurrentViseStepGesture(ar);
 		}
 		assert(ar.IsFinished() && ar.CurrentOutcome() == Outcome::Success);

@@ -275,10 +275,10 @@ namespace Forge
 		Scene::Id g_pMoltenFillShield = -1;
 		Scene::Id g_pLeatherWrap = -1;
 		Scene::Id g_pLeatherRings[6] = { -1, -1, -1, -1, -1, -1 };
-		Scene::Id g_pRivetPins[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
-		Scene::Id g_pStrapSegs[2] = { -1, -1 };
-		Scene::Id g_pStrapAnchors[2] = { -1, -1 };
-		Scene::Id g_pBuckles[2] = { -1, -1 };
+		Scene::Id g_pRivetPins[12] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+		Scene::Id g_pStrapSegs[6] = { -1, -1, -1, -1, -1, -1 };
+		Scene::Id g_pStrapAnchors[6] = { -1, -1, -1, -1, -1, -1 };
+		Scene::Id g_pBuckles[6] = { -1, -1, -1, -1, -1, -1 };
 		Scene::Id g_pPolishPad = -1;
 		Scene::Id g_pWorkMat = -1;
 		Scene::Id g_pGrindFrame = -1;
@@ -480,19 +480,31 @@ namespace Forge
 			const double pieceH = (std::max)(1.2, g_visePieceTopZ - center.z);
 			if (g_sim.Mode() == af::CraftMode::SmeltArmor) {
 				if (g_sim.Shape() == af::WeaponShape::ArmorHelmet) {
-					// Elmo: cupula alta centrada na coroa (ly ~ +0.20)
-					const double dy = a_ly - 0.20;
-					const double domeFrac = Clamp(1.0 - 0.68 * a_lx * a_lx - 0.64 * dy * dy, 0.18, 1.0);
+					// Capacete 3D hemisferico (displaySize=27.0 -> lx_max=0.628, ly_max=0.818)
+					const double u = a_lx / 0.628;
+					const double v = a_ly / 0.818;
+					const double r2 = u * u + v * v;
+					const double domeFrac = (r2 < 0.98) ? (0.06 + 0.94 * std::sqrt((std::max)(0.0, 1.0 - r2))) : 0.14;
 					return center.z + pieceH * domeFrac;
 				}
-				if (g_sim.Shape() == af::WeaponShape::ArmorBoots || g_sim.Shape() == af::WeaponShape::ArmorGauntlets) {
-					// Par de Botas / Manoplas: duplo domo espelhado (centros em |lx| ~ 0.48)
-					const double dx = (std::abs(a_lx) - 0.48) / 0.42;
-					const double domeFrac = Clamp(1.0 - 0.62 * dx * dx - 0.54 * a_ly * a_ly, 0.22, 1.0);
+				if (g_sim.Shape() == af::WeaponShape::ArmorBoots) {
+					// Par de Botas: duplo domo espelhado (centros reais em |lx| = 0.558, meia-largura = 0.442)
+					const double dx = (std::abs(a_lx) - 0.558) / 0.442;
+					const double dy = a_ly / 1.18;
+					const double domeFrac = Clamp(1.0 - 0.56 * dx * dx - 0.34 * dy * dy, 0.24, 1.0);
 					return center.z + pieceH * domeFrac;
 				}
-				// Peitoral (casca fina): mais alto no centro do peito (0,0) e descendo suavemente para ombros (|y|~0.76) e laterais (|x|>0.5)
-				const double domeFrac = Clamp(1.0 - 0.62 * a_lx * a_lx - 0.76 * a_ly * a_ly, 0.18, 1.0);
+				if (g_sim.Shape() == af::WeaponShape::ArmorGauntlets) {
+					// Par de Manoplas: duplo domo espelhado (centros reais em |lx| = 0.572, meia-largura = 0.420)
+					const double dx = (std::abs(a_lx) - 0.572) / 0.420;
+					const double dy = a_ly / 1.18;
+					const double domeFrac = Clamp(1.0 - 0.56 * dx * dx - 0.34 * dy * dy, 0.24, 1.0);
+					return center.z + pieceH * domeFrac;
+				}
+				// Peitoral (casca fina): mais alto no centro do peito (0,0) e descendo suavemente para ombros (|y|~0.92) e laterais (|x|~0.72)
+				const double u = a_lx / 0.89;
+				const double v = a_ly / 1.18;
+				const double domeFrac = Clamp(1.0 - 0.54 * u * u - 0.62 * v * v, 0.20, 1.0);
 				return center.z + pieceH * domeFrac;
 			}
 			// Escudo: domo radial central
@@ -530,12 +542,18 @@ namespace Forge
 			const double yaw = VisePieceYaw();
 			const double sx = UsesBenchFinish() ? 19.5 : 18.0;
 			const double sy = UsesBenchFinish() ? 16.5 : 13.0;
-			const double planeZ = UsesBenchFinish() ? g_visePieceTopZ : (center.z + 1.8);
+			double       planeZ = UsesBenchFinish() ? g_visePieceTopZ : (center.z + 1.8);
+			const int    iters = (UsesBenchFinish() && g_sim.Shape() == af::WeaponShape::ArmorHelmet) ? 3 : 1;
 			double       wx = center.x, wy = center.y;
-			Scene::Unproject(a_sx, a_sy, planeZ, wx, wy);
-			const Vec3 local = RotZ(-yaw).Rotate(Vec3{ wx - center.x, wy - center.y, 0.0 });
-			a_outLx = local.x / sx;
-			a_outLy = local.y / sy;
+			for (int it = 0; it < iters; ++it) {
+				Scene::Unproject(a_sx, a_sy, planeZ, wx, wy);
+				const Vec3 local = RotZ(-yaw).Rotate(Vec3{ wx - center.x, wy - center.y, 0.0 });
+				a_outLx = local.x / sx;
+				a_outLy = local.y / sy;
+				if (it + 1 < iters) {
+					planeZ = ViseSurfaceZ(a_outLx, a_outLy);
+				}
+			}
 		}
 
 		int RequiredMoldIndex()
@@ -1586,8 +1604,8 @@ namespace Forge
 			case af::WeaponShape::Battleaxe:  targetLen = 62.0; break;
 			case af::WeaponShape::Warhammer:  targetLen = 62.0; break;
 			case af::WeaponShape::Greatsword: targetLen = 84.0; break;
+			case af::WeaponShape::ArmorHelmet: return 24.0 + 3.0 * a_shapedProgress;
 			case af::WeaponShape::ArmorPlate:
-			case af::WeaponShape::ArmorHelmet:
 			case af::WeaponShape::ArmorBoots:
 			case af::WeaponShape::ArmorGauntlets: return 28.0 + 4.0 * a_shapedProgress;
 			case af::WeaponShape::Shield:     return 28.0 + 4.0 * a_shapedProgress;
@@ -1816,10 +1834,10 @@ namespace Forge
 			g_pMoltenFillShield = Scene::Add("AetheriusForja\\ForgeMoltenFill_Shield.nif");
 			g_pLeatherWrap      = Scene::Add("AetheriusForja\\ForgeLeatherWrap.nif");
 			for (int i = 0; i < 6; ++i) g_pLeatherRings[i] = Scene::Add("AetheriusForja\\ForgeLeatherRing.nif");
-			for (int i = 0; i < 8; ++i) g_pRivetPins[i] = Scene::Add("AetheriusForja\\ForgeRivetPin.nif");
-			for (int i = 0; i < 2; ++i) g_pStrapSegs[i] = Scene::Add("AetheriusForja\\ForgeStrapSeg.nif");
-			for (int i = 0; i < 2; ++i) g_pStrapAnchors[i] = Scene::Add("AetheriusForja\\ForgeStrapAnchor.nif");
-			for (int i = 0; i < 2; ++i) g_pBuckles[i] = Scene::Add("AetheriusForja\\ForgeBuckle.nif");
+			for (int i = 0; i < 12; ++i) g_pRivetPins[i] = Scene::Add("AetheriusForja\\ForgeRivetPin.nif");
+			for (int i = 0; i < 6; ++i) g_pStrapSegs[i] = Scene::Add("AetheriusForja\\ForgeStrapSeg.nif");
+			for (int i = 0; i < 6; ++i) g_pStrapAnchors[i] = Scene::Add("AetheriusForja\\ForgeStrapAnchor.nif");
+			for (int i = 0; i < 6; ++i) g_pBuckles[i] = Scene::Add("AetheriusForja\\ForgeBuckle.nif");
 			g_pPolishPad        = Scene::Add("AetheriusForja\\ForgePolishPad.nif");
 			g_pWorkMat          = Scene::Add("AetheriusForja\\ForgeWorkMat.nif");
 			// Rebolo giratorio NATIVO do Skyrim (separa cavalete, roda giratoria e PEDAL animado!)
@@ -1926,8 +1944,12 @@ namespace Forge
 				g_pMoldShelf, g_pMoldPad, g_pMoldKit, g_pMoldShield, g_pMoldArmor, g_pCrucible, g_pCrucibleMolten,
 				g_pMoltenFillKit, g_pMoltenFillArmor, g_pMoltenFillShield, g_pLeatherWrap,
 				g_pLeatherRings[0], g_pLeatherRings[1], g_pLeatherRings[2], g_pLeatherRings[3], g_pLeatherRings[4], g_pLeatherRings[5],
-				g_pRivetPins[0], g_pRivetPins[1], g_pRivetPins[2], g_pRivetPins[3], g_pRivetPins[4], g_pRivetPins[5], g_pRivetPins[6], g_pRivetPins[7],
-				g_pStrapSegs[0], g_pStrapSegs[1], g_pStrapAnchors[0], g_pStrapAnchors[1], g_pBuckles[0], g_pBuckles[1], g_pPolishPad, g_pWorkMat, g_pGrindFrame, g_pGrindWheel, g_pGrindPedal
+				g_pRivetPins[0], g_pRivetPins[1], g_pRivetPins[2], g_pRivetPins[3], g_pRivetPins[4], g_pRivetPins[5],
+				g_pRivetPins[6], g_pRivetPins[7], g_pRivetPins[8], g_pRivetPins[9], g_pRivetPins[10], g_pRivetPins[11],
+				g_pStrapSegs[0], g_pStrapSegs[1], g_pStrapSegs[2], g_pStrapSegs[3], g_pStrapSegs[4], g_pStrapSegs[5],
+				g_pStrapAnchors[0], g_pStrapAnchors[1], g_pStrapAnchors[2], g_pStrapAnchors[3], g_pStrapAnchors[4], g_pStrapAnchors[5],
+				g_pBuckles[0], g_pBuckles[1], g_pBuckles[2], g_pBuckles[3], g_pBuckles[4], g_pBuckles[5],
+				g_pPolishPad, g_pWorkMat, g_pGrindFrame, g_pGrindWheel, g_pGrindPedal
 			}) {
 				if (Scene::Valid(id)) {
 					Scene::Hide(id, true);
@@ -2185,17 +2207,15 @@ namespace Forge
 				return;
 			}
 
-			// 2. Modo Arma: carregar lingotes do bau nas brasas (SOMENTE depois de aquecer a fornalha!)
+			// 2. Modo Arma: carregar lingotes do bau direto para as brasas (se soltar fora das brasas, volta para a caixa de lingotes — nunca pousa na bancada!)
 			if (st == af::Stage::HeatMetal && !g_sim.IsSmeltMode() && (loc == af::PieceLocation::Rack || loc == af::PieceLocation::Chest)) {
 				if (dCoals < Ui::S(225)) {
 					if (g_sim.PlaceInCoals()) {
 						Audio::Take("ingot_drop", 0.44f, 0.06f, -0.3f);
 						SpawnSparks(g_hearthFirePos, 8, 22.0f, static_cast<float>(g_sim.ForgeTemp()));
 					}
-				} else if (loc == af::PieceLocation::Chest) {
-					if (g_sim.TakeIngotFromChest()) {
-						Audio::Take("ingot_pick", 0.42f, 0.07f, 0.0f);
-					}
+				} else {
+					Audio::Take("ingot_drop", 0.28f, 0.06f, 0.15f);
 				}
 				return;
 			}
@@ -3957,7 +3977,8 @@ namespace Forge
 							// Garante que armas enormes nao varem a lateral do barril durante o mergulho!
 							displaySize = (std::min)(displaySize, 42.0);
 						} else if (g_sim.Location() == af::PieceLocation::Vise && g_hold != Hold::Piece) {
-							displaySize = UsesBenchFinish() ? 39.0 : Clamp(displaySize, 32.0, 48.0);
+							const double benchSize = (g_sim.Shape() == af::WeaponShape::ArmorHelmet) ? 27.0 : 39.0;
+							displaySize = UsesBenchFinish() ? benchSize : Clamp(displaySize, 32.0, 48.0);
 						}
 						// Deformacao continua suave entre golpes + micro-pulso elastico a cada pancada na bigorna!
 						float defSx = 1.0f, defSy = 1.0f, defSz = 1.0f;
@@ -4138,54 +4159,84 @@ namespace Forge
 			}
 
 			// 2) Rebites / pinos metalicos 3D nos furos (saltados quando pendentes, afundados e PERMANENTES quando cravados!)
-			for (int i = 0; i < 8; ++i) {
+			for (int i = 0; i < 12; ++i) {
 				if (Scene::Valid(g_pRivetPins[i])) Scene::Hide(g_pRivetPins[i], true);
 			}
 			auto placeRivetPin = [](int slot, double rx, double ry, bool driven, bool active) {
-				if (slot < 0 || slot >= 8 || !Scene::Valid(g_pRivetPins[slot])) return;
-				// ForgeRivetPin tem haste 0..1.55 + cabeca 1.55..2.07; em empunhadura de arma escala proporcional a largura do cabo!
-				const bool   smallPin = g_isIronDaggerProto;
-				float        pinScale = 1.25f;
+				if (slot < 0 || slot >= 12 || !Scene::Valid(g_pRivetPins[slot])) return;
+				// ForgeRivetPin tem haste 0..1.55 + cabeca esferica 1.23..2.07 (equador em 1.65)
+				const bool smallPin = g_isIronDaggerProto;
+				const bool armorPin = (g_sim.Mode() == af::CraftMode::SmeltArmor);
+				float      pinScale = armorPin ? 1.05f : 1.25f;
 				if (smallPin) {
 					const double viseLen = WeaponRealDisplayLength(g_sim.Shape(), af::PieceLocation::Vise, false, false);
 					const double gripW = (g_weaponMetrics.ready ? g_weaponMetrics.gripWidthFrac : 0.085) * viseLen;
 					pinScale = static_cast<float>(Clamp(gripW * 0.21, 0.50, 0.72));
 				}
-				const double zOff = smallPin ? (driven ? (-1.48 * pinScale) : (-0.45 * pinScale)) : (driven ? -1.86 : -0.78);
-				const Vec3   pinPos = ViseLocalToWorld(rx, ry) + Vec3{ 0.0, 0.0, zOff };
+				const double surfOffset = smallPin
+					? (driven ? (-1.48 * pinScale) : (-0.45 * pinScale))
+					: (driven ? (-1.62 * pinScale) : (-0.68 * pinScale));
+				const Vec3 surfPos = ViseLocalToWorld(rx, ry);
+				Vec3       pinPos = surfPos + Vec3{ 0.0, 0.0, surfOffset };
+				Quat       pinRot{};
+				if (armorPin && g_sim.Shape() == af::WeaponShape::ArmorHelmet) {
+					// Capacete 3D curvo: calcula normal real da cupula e alinha o pino perpendicularmente a casca!
+					const double eps = 0.035;
+					const Vec3   px1 = ViseLocalToWorld(rx + eps, ry);
+					const Vec3   px0 = ViseLocalToWorld(rx - eps, ry);
+					const Vec3   py1 = ViseLocalToWorld(rx, ry + eps);
+					const Vec3   py0 = ViseLocalToWorld(rx, ry - eps);
+					const Vec3   tx{ px1.x - px0.x, px1.y - px0.y, px1.z - px0.z };
+					const Vec3   ty{ py1.x - py0.x, py1.y - py0.y, py1.z - py0.z };
+					Vec3         nrm{
+                        tx.y * ty.z - tx.z * ty.y,
+                        tx.z * ty.x - tx.x * ty.z,
+                        tx.x * ty.y - tx.y * ty.x
+                    };
+					if (nrm.z < 0.0) {
+						nrm.x = -nrm.x; nrm.y = -nrm.y; nrm.z = -nrm.z;
+					}
+					const double nLen = std::sqrt(nrm.x * nrm.x + nrm.y * nrm.y + nrm.z * nrm.z);
+					if (nLen > 1e-4) {
+						nrm.x /= nLen; nrm.y /= nLen; nrm.z /= nLen;
+						const double horiz = std::hypot(nrm.x, nrm.y);
+						const double tilt = Clamp(std::atan2(horiz, (std::max)(0.15, nrm.z)), 0.0, 1.05);
+						const double yaw = (horiz > 1e-4) ? std::atan2(nrm.y, nrm.x) : 0.0;
+						pinRot = RotZ(yaw) * RotY(tilt);
+						pinPos = surfPos + nrm * surfOffset;
+					}
+				}
 				Scene::Hide(g_pRivetPins[slot], false);
-				Scene::Place(g_pRivetPins[slot], pinPos, {}, pinScale);
+				Scene::Place(g_pRivetPins[slot], pinPos, pinRot, pinScale);
 				ApplyMaterialLook(g_pRivetPins[slot], 0.15, 0.0f, !driven && active);
-				Scene::LookOf(g_pRivetPins[slot]).fx2[3] = (g_sim.Mode() == af::CraftMode::SmeltArmor || g_isIronDaggerProto) ? 0.65f : 0.0f;
+				Scene::LookOf(g_pRivetPins[slot]).fx2[3] = (armorPin || g_isIronDaggerProto) ? 0.65f : 0.0f;
 			};
 			if (inViseClose) {
 				if (g_sim.Mode() == af::CraftMode::SmeltArmor) {
-					// Ordem Armadura: 0=Polir, 1=Rebitar esq, 2=Rebitar dir, 3=Fivela esq, 4=Fivela dir (coordenadas sincronizadas com ForgeSim!)
+					// Passos 1 e 2 sao rebitagem esquerda e direita (Peitoral: 6+6=12, Capacete/Botas: 4+4=8, Manoplas: 3+3=6)
 					const int doneSteps = g_sim.ViseStepsDone();
+					const int leftCount = (std::min)(6, g_sim.ViseStep(1).repsRequired);
 					if (doneSteps >= 1) {
-						const auto& stL = g_sim.ViseStep(1);
-						for (int i = 0; i < 3; ++i) {
-							const double t = -1.0 + i; // -1, 0, +1
-							const double rx = stL.offsetX + t * stL.spanX;
-							const double ry = stL.offsetY + t * stL.spanY;
-							const bool   driven = (doneSteps > 1) || (doneSteps == 1 && i < g_sim.ViseSubIndex());
-							const bool   active = (doneSteps == 1 && i == g_sim.ViseSubIndex());
+						for (int i = 0; i < leftCount; ++i) {
+							double rx = 0.0, ry = 0.0;
+							g_sim.ViseStepRivetPinPos(1, i, rx, ry);
+							const bool driven = (doneSteps > 1) || (doneSteps == 1 && i < g_sim.ViseSubIndex());
+							const bool active = (doneSteps == 1 && i == g_sim.ViseSubIndex());
 							placeRivetPin(i, rx, ry, driven, active);
 						}
 					}
 					if (doneSteps >= 2) {
-						const auto& stR = g_sim.ViseStep(2);
-						for (int i = 0; i < 3; ++i) {
-							const double t = -1.0 + i;
-							const double rx = stR.offsetX + t * stR.spanX;
-							const double ry = stR.offsetY + t * stR.spanY;
-							const bool   driven = (doneSteps > 2) || (doneSteps == 2 && i < g_sim.ViseSubIndex());
-							const bool   active = (doneSteps == 2 && i == g_sim.ViseSubIndex());
-							placeRivetPin(3 + i, rx, ry, driven, active);
+						const int rightCount = (std::min)(12 - leftCount, g_sim.ViseStep(2).repsRequired);
+						for (int i = 0; i < rightCount; ++i) {
+							double rx = 0.0, ry = 0.0;
+							g_sim.ViseStepRivetPinPos(2, i, rx, ry);
+							const bool driven = (doneSteps > 2) || (doneSteps == 2 && i < g_sim.ViseSubIndex());
+							const bool active = (doneSteps == 2 && i == g_sim.ViseSubIndex());
+							placeRivetPin(leftCount + i, rx, ry, driven, active);
 						}
 					}
 				} else if (curViseStep.gesture == af::ViseGesture::Rivet && curViseStep.kind == af::ViseActionKind::Rivet) {
-					for (int i = 0; i < curViseStep.repsRequired && i < 8; ++i) {
+					for (int i = 0; i < curViseStep.repsRequired && i < 12; ++i) {
 						double rx = 0.0, ry = 0.0;
 						g_sim.ViseRivetPinPos(i, rx, ry);
 						const bool driven = (i < g_sim.ViseSubIndex());
@@ -4195,7 +4246,7 @@ namespace Forge
 			}
 
 			// 3) Tiras de couro ancoradas na chapa + Fivelas metalicas 3D com rebites e saida pelo passador!
-			for (int i = 0; i < 2; ++i) {
+			for (int i = 0; i < 6; ++i) {
 				if (Scene::Valid(g_pStrapSegs[i])) Scene::Hide(g_pStrapSegs[i], true);
 				if (Scene::Valid(g_pStrapAnchors[i])) Scene::Hide(g_pStrapAnchors[i], true);
 				if (Scene::Valid(g_pBuckles[i])) Scene::Hide(g_pBuckles[i], true);
@@ -4246,21 +4297,24 @@ namespace Forge
 				}
 			};
 			if (inViseClose) {
-				// Se for Armadura na fivela direita (passo 4), mantem a fivela, presilha e tira esquerda (passo 3) ja presas com saida pelo passador!
-				if (g_sim.Mode() == af::CraftMode::SmeltArmor && g_sim.ViseStepsDone() == 4) {
-					const auto&  stB = g_sim.ViseStep(3);
-					const Vec3   ls0 = ViseLocalToWorld(stB.offsetX, stB.offsetY);
-					const Vec3   ls1 = ViseLocalToWorld(stB.spanX, stB.spanY);
-					const double bxDir = stB.spanX - stB.offsetX;
-					const double byDir = stB.spanY - stB.offsetY;
-					const double bLen = (std::max)(0.05, std::hypot(bxDir, byDir));
-					const Vec3   lsExit = ViseLocalToWorld(stB.spanX + (bxDir / bLen) * 0.18, stB.spanY + (byDir / bLen) * 0.18);
-					const double lYaw = std::atan2(ls1.y - ls0.y, ls1.x - ls0.x);
-					const double lPitch = -std::atan2(ls1.z - ls0.z, (std::max)(0.01, std::hypot(ls1.x - ls0.x, ls1.y - ls0.y)));
-					const double lBkPitch = -std::atan2(lsExit.z - ls1.z, (std::max)(0.01, std::hypot(lsExit.x - ls1.x, lsExit.y - ls1.y)));
-					placeAnchor3D(g_pStrapAnchors[1], ls0, lYaw, lPitch);
-					placeStrap3D(g_pStrapSegs[1], ls0, lsExit, 0.0f);
-					placeBuckle3D(g_pBuckles[1], ls1, lYaw, lBkPitch, false, 0.0f);
+				// Mantem TODAS as fitas/fivelas ja presas visiveis em 3D ate concluir (slots 1..5; slot 0 = fita ativa)
+				if (g_sim.Mode() == af::CraftMode::SmeltArmor && g_sim.ViseStepsDone() > 3) {
+					for (int sIdx = 3; sIdx < g_sim.ViseStepsDone() && (1 + (sIdx - 3)) < 6; ++sIdx) {
+						const int    slot = 1 + (sIdx - 3);
+						const auto&  stB = g_sim.ViseStep(sIdx);
+						const Vec3   ls0 = ViseLocalToWorld(stB.offsetX, stB.offsetY);
+						const Vec3   ls1 = ViseLocalToWorld(stB.spanX, stB.spanY);
+						const double bxDir = stB.spanX - stB.offsetX;
+						const double byDir = stB.spanY - stB.offsetY;
+						const double bLen = (std::max)(0.05, std::hypot(bxDir, byDir));
+						const Vec3   lsExit = ViseLocalToWorld(stB.spanX + (bxDir / bLen) * 0.18, stB.spanY + (byDir / bLen) * 0.18);
+						const double lYaw = std::atan2(ls1.y - ls0.y, ls1.x - ls0.x);
+						const double lPitch = -std::atan2(ls1.z - ls0.z, (std::max)(0.01, std::hypot(ls1.x - ls0.x, ls1.y - ls0.y)));
+						const double lBkPitch = -std::atan2(lsExit.z - ls1.z, (std::max)(0.01, std::hypot(lsExit.x - ls1.x, lsExit.y - ls1.y)));
+						placeAnchor3D(g_pStrapAnchors[slot], ls0, lYaw, lPitch);
+						placeStrap3D(g_pStrapSegs[slot], ls0, lsExit, 0.0f);
+						placeBuckle3D(g_pBuckles[slot], ls1, lYaw, lBkPitch, false, 0.0f);
+					}
 				}
 				if (curViseStep.gesture == af::ViseGesture::Tension &&
 				    !(g_isIronDaggerProto && curViseStep.kind == af::ViseActionKind::Clamp)) {

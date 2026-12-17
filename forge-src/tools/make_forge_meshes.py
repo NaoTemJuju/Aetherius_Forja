@@ -887,28 +887,22 @@ def build_all():
     ma_hx, ma_hy, ma_top = 11.0, 9.9, 3.95
     write_clay_armor_mold("ForgeMoldArmor", armor_cavity_depth)
 
-    # 16b. ForgeMoldHelmet.nif — Molde de Capacete / Elmo Nordico (cupula + viseira/nasal + protetores de bochecha)
+    # 16b. ForgeMoldHelmet.nif — Molde de Capacete Redondo Universal (calota hemisferica com faixa frontal e crista suave)
     def helmet_cavity_depth(x, y):
-        ax = abs(x)
-        d_dome = _smin(_sd_circle(x, y, 0.0, 1.55, 5.55), _sd_box(x, y, 0.0, -0.55, 5.45, 3.15, 1.45), 0.75)
-        # Protetores de bochecha nas laterais inferiores + abertura facial em T com nasal central
-        d_cheek = _sd_trapezoid(ax, y, 3.35, -3.55, 2.75, 1.75, 1.25, 0.55)
-        d_nasal = _sd_capsule(x, y, 0.0, 0.45, 0.0, -3.55, 0.85)
-        d_helm = _smin(d_dome, d_cheek, 0.55)
-        d_helm = _smin(d_helm, d_nasal, 0.35)
-        # Recorte suave das orbitas oculares e boca abaixo da viseira
-        d_eye = _sd_box(ax, y, 2.05, -0.75, 1.25, 0.72, 0.38)
-        d_mouth = _sd_trapezoid(x, y, 0.0, -4.65, 2.05, 1.95, 1.25, 0.45)
-        d_helm = max(d_helm, -d_eye, -d_mouth)
-        d_sprue = _sd_circle(x, y, 0.0, 7.95, 1.38)
-        d_runs = _sd_capsule(x, y, 0.0, 7.45, 0.0, 6.20, 0.55)
-        d_vents = min(_sd_capsule(x, y, -3.9, -5.8, -5.5, -7.8, 0.22), _sd_capsule(x, y, 3.9, -5.8, 5.5, -7.8, 0.22))
-        base_d = 1.95 * (1.0 - _smoothstep(-0.20, 0.16, d_helm))
-        inside = 1.0 - _smoothstep(-0.75, -0.05, d_helm)
-        crest = 0.46 * math.exp(-((x / 0.85) ** 2)) * _smoothstep(-0.2, 1.8, y) * (1.0 - _smoothstep(5.4, 6.9, y))
-        brow = 0.34 * math.exp(-(((y - 0.55) / 0.52) ** 2)) * (1.0 - _smoothstep(4.4, 5.6, ax))
+        # Silhueta oval-redonda limpa de calota de capacete medieval (sem recortes em U estranhos)
+        r_ov = math.hypot(x / 6.35, (y + 0.35) / 6.85)
+        d_cap = (r_ov - 1.0) * 6.5
+        d_sprue = _sd_circle(x, y, 0.0, 8.05, 1.35)
+        d_runs = _sd_capsule(x, y, 0.0, 7.55, 0.0, 6.20, 0.55)
+        d_vents = min(_sd_capsule(x, y, -3.5, -6.5, -5.0, -8.1, 0.22), _sd_capsule(x, y, 3.5, -6.5, 5.0, -8.1, 0.22))
+        base_d = 2.05 * (1.0 - _smoothstep(-0.22, 0.18, d_cap))
+        inside = 1.0 - _smoothstep(-0.75, -0.05, d_cap)
+        # Relevo interno suave: bacia hemisferica mais funda no centro + faixa de coroa + crista sagital
+        bowl = 0.65 * max(0.0, 1.0 - r_ov * r_ov)
+        crest = 0.32 * math.exp(-((x / 0.85) ** 2)) * (1.0 - _smoothstep(0.85, 1.0, r_ov))
+        band = 0.26 * math.exp(-(((r_ov - 0.84) / 0.08) ** 2))
         return max(
-            base_d + inside * (crest + brow),
+            base_d + inside * (bowl + crest + band),
             1.75 * (1.0 - _smoothstep(-0.22, 0.18, d_sprue)),
             1.25 * (1.0 - _smoothstep(-0.14, 0.14, d_runs)),
             0.55 * (1.0 - _smoothstep(-0.10, 0.12, d_vents)),
@@ -1739,50 +1733,125 @@ def build_all():
             pb0, pb1 = bot_pos[n_rad][ia], bot_pos[n_rad][ia2]
             m.quad([pb1, pb0, pt0, pt1], [(0.0, 0.0), (0.08, 0.0), (0.08, 0.08), (0.0, 0.08)])
 
-    # CAPACETE / ELMO (6 estagios progressivos: calota bruta -> cupula alta + viseira + nasal + bochechas suaves!)
+    # CAPACETE / ELMO UNIVERSAL (6 estagios progressivos: disco calota -> cupula hemisferica 3D redonda com faixa de reforco, crista sagital e aba frontal suave!)
     def build_helmet_stage(stage_idx):
-        t = (stage_idx - 1) / 5.0
-        hx = 6.7 + 0.7 * t
-        hy = 7.6 + 0.8 * t
-        dome = 0.85 + 2.35 * t
-        wall = 0.28 - 0.14 * t
-        half_pts = [
-            (0.00,                    hy * 1.00),           # topo da cupula
-            (hx * 0.34,               hy * 0.96),
-            (hx * 0.66,               hy * 0.82),
-            (hx * 0.88,               hy * 0.56),
-            (hx * 0.98,               hy * 0.22),           # faixa temporal / sobrancelha
-            (hx * (0.98 - 0.03 * t), -hy * 0.16),           # lateral da bochecha
-            (hx * (0.90 - 0.05 * t), -hy * 0.54),           # curva da bochecha
-            (hx * (0.70 - 0.06 * t), -hy * 0.84),           # ponta inferior do protetor de bochecha
-            (hx * (0.44 - 0.04 * t), -hy * (0.82 - 0.08 * t)),
-            (hx * (0.28 - 0.04 * t), -hy * (0.52 - 0.18 * t)),  # recorte da boca/queixo
-            (hx * (0.14 - 0.02 * t), -hy * (0.42 - 0.08 * t)),  # base do nasal
-            (0.00,                   -hy * (0.48 - 0.04 * t)),  # ponta central do protetor nasal
-        ]
-        ctrl = list(half_pts)
-        for px, py in reversed(half_pts[1:-1]):
-            ctrl.append((-px, py))
+        t = (stage_idx - 1) / 5.0  # 0.0 (calota fundida) -> 1.0 (capacete 3D redondo completo!)
+        rx_base = 6.9 - 0.35 * t   # raio X (vai fechando levemente ao subir a cupula!)
+        ry_base = 7.2 - 0.15 * t   # raio Y (levemente ovalado como uma cabeca real: frente -Y, nuca +Y)
+        h_dome = 1.45 + 5.75 * (t ** 0.85)  # 1.45 (calota rasa) -> 7.20 (capacete 3D redondo alto!)
+        wall = 0.34 - 0.12 * t     # parede metalica fina e oca por dentro!
 
-        def surf_z(x, y, rf):
-            xn = x / hx
-            yn = y / hy
-            edge_in = max(0.0, 1.0 - rf)
-            # Cupula alta hemisferica centrada na coroa do elmo (y ~ +0.25*hy)
-            crown = max(0.0, 1.0 - (xn * 0.92) ** 2 - ((yn - 0.22) * 0.86) ** 2)
-            crest = (0.10 + 0.38 * t) * math.exp(-((x / (0.95 - 0.25 * t)) ** 2)) * _smoothstep(-0.35, 0.25, yn) * _smoothstep(1.02, 0.82, yn)
-            brow = (0.08 + 0.26 * t) * math.exp(-(((yn - 0.02) / 0.13) ** 2)) * (1.0 - _smoothstep(0.72, 0.98, abs(xn)))
-            nasal_ridge = 0.22 * t * math.exp(-((x / 0.72) ** 2)) * _smoothstep(-0.55, -0.35, yn) * _smoothstep(0.18, -0.05, yn)
-            rim = (0.09 * _smoothstep(0.28, 1.0, t)) * math.exp(-(((rf - 0.94) / 0.042) ** 2))
-            shell_z = dome * (0.12 + 0.88 * math.sqrt(max(0.0, crown))) * (0.08 + 0.92 * math.sqrt(max(0.0, edge_in)))
-            tip_taper = math.sqrt(max(0.0, 1.0 - max(0.0, (rf - 0.93) / 0.07) ** 2))
-            edge_wall = wall * (0.55 + 0.45 * tip_taper)
-            zt = shell_z + edge_wall + crest + brow + nasal_ridge + rim
-            zb = max(0.0, shell_z + (crest + brow) * 0.45)
-            return zt, zb
+        n_ang = 72
+        n_lat = 20
+
+        # Malha polar 3D fechada (superficie externa + interna oca + borda inferior arredondada)
+        def eval_helm(lat_u, ang, is_inner):
+            # lat_u: 0.0 (topo da coroa) -> 1.0 (borda inferior da saia do capacete)
+            # ang: 0..2*pi (cos=X, sin=Y; -Y e a frente do rosto, +Y e a nuca)
+            ca = math.cos(ang)
+            sa = math.sin(ang)
+            # Curva de perfil de um capacete medieval universal (Spangenhelm / Sallet redondo):
+            # 0..0.72: cupula hemisferica; 0.72..1.0: parede descendo com leve abertura/flange inferior
+            phi = lat_u * (math.pi * 0.50)
+            rad_prof = math.sin(phi)
+            z_prof = math.cos(phi)
+
+            # Leve alongamento de saia na nuca (+Y) e recorte sutil na frente dos olhos (-Y) nos estagios finais
+            front_mask = max(0.0, -sa)  # 1 na frente (-Y), 0 nas laterais/nuca
+            back_mask = max(0.0, sa)    # 1 na nuca (+Y)
+            skirt_drop = t * (0.55 * back_mask - 0.42 * (front_mask ** 2.2)) * (lat_u ** 2.2)
+            # Sutil flare (aba) na borda inferior do capacete pronto
+            flange = 0.32 * t * _smoothstep(0.78, 1.0, lat_u) * (0.65 + 0.35 * back_mask)
+            # Pequeno protetor nasal delicado saindo na frente inferior (-Y, X~0) sem criar vinco na cupula!
+            nasal_ang = math.exp(-((ca / 0.14) ** 2)) * _smoothstep(0.55, 0.95, front_mask)
+            nasal_drop = -0.68 * t * nasal_ang * _smoothstep(0.84, 1.0, lat_u)
+            nasal_out = 0.28 * t * nasal_ang * _smoothstep(0.82, 1.0, lat_u)
+
+            # Relevo metalico de Spangenhelm: faixa horizontal inferior (browband) + tira central sagital + aro superior
+            browband = (0.14 + 0.18 * t) * math.exp(-(((lat_u - 0.86) / 0.055) ** 2))
+            sagittal = (0.08 + 0.20 * t) * math.exp(-((ca / 0.11) ** 2)) * _smoothstep(0.95, 0.78, lat_u)
+            crossband = 0.11 * t * math.exp(-((sa / 0.10) ** 2)) * _smoothstep(0.92, 0.75, lat_u)
+            rim_roll = 0.12 * t * math.exp(-(((lat_u - 0.985) / 0.025) ** 2))
+            relief = 0.0 if is_inner else (browband + sagittal + crossband + rim_roll + nasal_out)
+
+            # Espessura real da casca (inner recua para dentro ao longo da normal radial)
+            dr = (-wall * 0.92) if is_inner else 0.0
+            dz = (-wall * 0.85 * z_prof) if is_inner else 0.0
+
+            rx = max(0.02, rx_base * rad_prof + flange + relief + dr)
+            ry = max(0.02, ry_base * rad_prof + flange + relief + dr)
+            x = rx * ca
+            y = ry * sa
+            z = max(0.0, h_dome * z_prof + skirt_drop + nasal_drop + dz + (0.45 if not is_inner else 0.45))
+            # Mantem base apoiada no z=0 na borda (sem buraco nem afundar)
+            if lat_u >= 0.999:
+                z = max(0.0, 0.45 + skirt_drop + nasal_drop)
+            return (x, y, z)
 
         m = Mesh()
-        append_smooth_shell(m, ctrl, 0.0, 1.45, surf_z, n_ang=96, n_rad=16, x_off=0.0)
+        # Amostra anéis externos e internos
+        ext_pos = [[None] * n_ang for _ in range(n_lat + 1)]
+        inn_pos = [[None] * n_ang for _ in range(n_lat + 1)]
+        for il in range(n_lat + 1):
+            lu = il / n_lat
+            for ia in range(n_ang):
+                ang = (2.0 * math.pi * ia) / n_ang
+                ext_pos[il][ia] = eval_helm(lu, ang, False)
+                inn_pos[il][ia] = eval_helm(lu, ang, True)
+
+        # Polo superior (coroa do capacete)
+        p_top_e = eval_helm(0.0, 0.0, False)
+        p_top_i = eval_helm(0.0, 0.0, True)
+        v_top_e = m.v(p_top_e, (0.5, 0.5), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0))
+        v_top_i = m.v(p_top_i, (0.5, 0.5), (0.0, 0.0, -1.0), (1.0, 0.0, 0.0))
+
+        ext_v = [[-1] * n_ang for _ in range(n_lat + 1)]
+        inn_v = [[-1] * n_ang for _ in range(n_lat + 1)]
+        for il in range(1, n_lat + 1):
+            for ia in range(n_ang):
+                p = ext_pos[il][ia]
+                pa = ext_pos[il][(ia - 1) % n_ang]
+                pb = ext_pos[il][(ia + 1) % n_ang]
+                pu = ext_pos[il - 1][ia]
+                pd = ext_pos[min(n_lat, il + 1)][ia]
+                da = sub(pb, pa)
+                dl = sub(pd, pu)
+                # ang cresce anti-horario (+X -> +Y), dl desce -> da x dl aponta PARA FORA!
+                nrm = norm(cross(da, dl))
+                if nrm[0] * p[0] + nrm[1] * p[1] + nrm[2] * p[2] < 0.0:
+                    nrm = (-nrm[0], -nrm[1], -nrm[2])
+                uv = (ia / float(n_ang) * 2.0, il / float(n_lat))
+                ext_v[il][ia] = m.v(p, uv, nrm, (1.0, 0.0, 0.0))
+
+                pi = inn_pos[il][ia]
+                nrm_i = (-nrm[0], -nrm[1], -nrm[2])
+                inn_v[il][ia] = m.v(pi, uv, nrm_i, (1.0, 0.0, 0.0))
+
+        # Triangulos da coroa (il=0 -> il=1)
+        for ia in range(n_ang):
+            ia2 = (ia + 1) % n_ang
+            m.I += [v_top_e, ext_v[1][ia], ext_v[1][ia2]]
+            m.I += [v_top_i, inn_v[1][ia2], inn_v[1][ia]]
+
+        # Faixas de latitude da cupula externa e interna
+        for il in range(1, n_lat):
+            for ia in range(n_ang):
+                ia2 = (ia + 1) % n_ang
+                a, b = ext_v[il][ia], ext_v[il][ia2]
+                c, d = ext_v[il + 1][ia2], ext_v[il + 1][ia]
+                m.I += [a, d, c, a, c, b]
+
+                ia_, ib_ = inn_v[il][ia], inn_v[il][ia2]
+                ic_, id_ = inn_v[il + 1][ia2], inn_v[il + 1][ia]
+                m.I += [ia_, ic_, id_, ia_, ib_, ic_]
+
+        # Borda inferior fechada ligando casca externa <-> interna
+        for ia in range(n_ang):
+            ia2 = (ia + 1) % n_ang
+            pe0, pe1 = ext_pos[n_lat][ia], ext_pos[n_lat][ia2]
+            pi0, pi1 = inn_pos[n_lat][ia], inn_pos[n_lat][ia2]
+            m.quad([pe0, pi0, pi1, pe1], [(0.0, 0.0), (0.08, 0.0), (0.08, 0.08), (0.0, 0.08)], (0.0, 0.0, -1.0))
+
         return m
 
     for stage_idx in range(1, 7):
